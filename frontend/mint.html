@@ -3,8 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; connect-src *; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:;">
+    <link rel="icon" type="image/png" href="favicon.png">
     <title>🎨 Statix NFT - Mint</title>
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <script>
+        // Fallback if ethers doesn't load from CDN
+        if (typeof ethers === 'undefined') {
+            console.log('Primary CDN failed, trying fallback...');
+            const script = document.createElement('script');
+            script.src = 'https://unpkg.com/ethers@5.7.2/dist/ethers.umd.min.js';
+            script.onload = function() {
+                console.log('Ethers loaded from fallback CDN');
+                // Re-initialize if page is already loaded
+                if (document.readyState === 'complete') {
+                    checkWalletAvailability();
+                    loadContractData();
+                }
+            };
+            script.onerror = function() {
+                console.error('Failed to load ethers from all CDNs');
+                alert('Failed to load required libraries. Please check your internet connection and refresh the page.');
+            };
+            document.head.appendChild(script);
+        }
+    </script>
     <style>
         * {
             margin: 0;
@@ -279,16 +302,6 @@
             color: #666;
         }
 
-        .proof-status {
-            background: rgba(26, 26, 26, 0.9);
-            border: 1px solid #333;
-            border-radius: 10px;
-            padding: 15px;
-            margin: 15px 0;
-            font-family: monospace;
-            font-size: 0.9rem;
-        }
-
         .footer {
             text-align: center;
             margin-top: 40px;
@@ -331,14 +344,6 @@
         .phase-badge.closed {
             background: #ff4444;
             color: #fff;
-        }
-        .stat-card .loading {
-            color: #00ff88;
-            font-size: 1.2rem;
-        }
-        .stat-card .error {
-            color: #ff4444;
-            font-size: 1.1rem;
         }
 
         .mint-limits-section {
@@ -400,6 +405,110 @@
             margin-bottom: 10px;
         }
 
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: rgba(26, 26, 26, 0.95);
+            border: 2px solid #333;
+            border-radius: 20px;
+            margin: 5% auto;
+            padding: 0;
+            width: 90%;
+            max-width: 600px;
+            backdrop-filter: blur(10px);
+            animation: modalSlideIn 0.3s ease-out;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 30px;
+            border-bottom: 1px solid #333;
+        }
+
+        .modal-header h2 {
+            color: #00ff88;
+            margin: 0;
+        }
+
+        .close {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .close:hover {
+            color: #00ff88;
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .wallet-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .wallet-option {
+            background: rgba(26, 26, 26, 0.8);
+            border: 2px solid #333;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .wallet-option:hover {
+            border-color: #00ff88;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 255, 136, 0.2);
+        }
+
+        .wallet-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        .wallet-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+
+        .wallet-description {
+            font-size: 0.9rem;
+            color: #999;
+        }
+
         @media (max-width: 768px) {
             .header h1 {
                 font-size: 2rem;
@@ -419,18 +528,24 @@
                 margin: 10px 0;
                 width: 100%;
                 max-width: 300px;
+                min-height: 60px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
             }
             
             .amount-input {
                 width: 100%;
                 max-width: 200px;
                 margin: 10px 0;
+                font-size: 16px;
             }
             
             .mint-button {
                 width: 100%;
                 max-width: 200px;
                 margin: 10px 0;
+                min-height: 50px;
             }
             
             .container {
@@ -440,37 +555,47 @@
             .header {
                 padding: 20px 10px;
             }
+            
+            .wallet-info {
+                margin-top: 15px;
+                padding: 15px;
+            }
+            
+            .wallet-address {
+                font-size: 0.8rem;
+                word-break: break-all;
+            }
+
+            .modal-content {
+                margin: 10% auto;
+                width: 95%;
+            }
+
+            .wallet-grid {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-          <img
-            src="data:image/png;base64,"
-            alt="Statix Banner"
-            style="width:100%;max-width:1000px;border-radius:20px;margin:0 auto;display:block;"
-          />
+            <img src="banner.png" alt="Statix NFT Banner" style="max-width: 100%; height: auto; border-radius: 10px;">
         </div>
 
         <div class="phase-indicator">
-            <div class="phase" id="allowlistPhase">Allowlist <span id="allowlistBadge"></span></div>
             <div class="phase" id="publicPhase">Public <span id="publicBadge"></span></div>
         </div>
 
         <div class="stats-grid">
             <div class="stat-card">
                 <h3>Total Supply</h3>
-                <div class="value" id="totalSupply">Loading...</div>
+                <div class="value" id="totalSupply">0</div>
                 <div class="label">/ <span id="maxSupply">1,513</span></div>
-                <div class="label">Remaining: <span id="remainingSupply">-</span></div>
-                <div class="error" id="supplyError" style="display:none;"></div>
+                <div class="label">Remaining: <span id="remainingSupply">1,513</span></div>
+                <button id="refreshBtn" onclick="refreshData()" style="margin-top: 10px; padding: 5px 10px; background: #00ff88; color: #000; border: none; border-radius: 5px; cursor: pointer;">Refresh Data</button>
             </div>
-            <div class="stat-card">
-                <h3>Allowlist Price</h3>
-                <div class="value" id="allowlistPrice">-</div>
-                <div class="label">ETH</div>
-            </div>
+
             <div class="stat-card">
                 <h3>Public Price</h3>
                 <div class="value" id="publicPrice">-</div>
@@ -478,27 +603,21 @@
             </div>
             <div class="stat-card">
                 <h3>Network</h3>
-                <div class="value" id="networkName">-</div>
-                <div class="label">Chain</div>
+                <div class="value" id="networkName">Ethereum Mainnet</div>
+                <div class="label"></div>
             </div>
         </div>
 
         <div class="mint-limits-section">
             <h2>📋 Mint Limits & Rules</h2>
             <div class="limits-grid">
-                <div class="limit-card allowlist-limit">
-                    <div class="limit-icon">🎫</div>
-                    <h3>Allowlist Mint</h3>
-                    <div class="limit-value">Max 2 per wallet</div>
-                    <div class="limit-description">Exclusive early access for allowlist members</div>
-                </div>
-                <div class="limit-card public-limit">
+                <div class="limit-card">
                     <div class="limit-icon">🌐</div>
                     <h3>Public Mint</h3>
                     <div class="limit-value">Max 10 per transaction</div>
-                    <div class="limit-description">Open to everyone after allowlist</div>
+                    <div class="limit-description">Open to everyone</div>
                 </div>
-                <div class="limit-card total-limit">
+                <div class="limit-card">
                     <div class="limit-icon">💎</div>
                     <h3>Total Per Wallet</h3>
                     <div class="limit-value">Max 20 total</div>
@@ -510,21 +629,18 @@
         <div class="wallet-section" id="walletSection">
             <h2>🔌 Connect Wallet</h2>
             <div id="walletButtons">
-                <button class="wallet-button" onclick="connectMetaMask()" id="metamaskButton">
-                    🦊 MetaMask
-                </button>
-                <button class="wallet-button" onclick="connectWalletConnect()" id="walletconnectButton">
-                    🔗 WalletConnect
-                </button>
-                <button class="wallet-button" onclick="connectCoinbase()" id="coinbaseButton">
-                    🪙 Coinbase Wallet
+                <button class="wallet-button" onclick="showWalletSelector()" id="connectButton">
+                    🔗 Connect Wallet
                 </button>
             </div>
             <div id="walletInfo" style="display: none;">
                 <div class="wallet-info">
-                    <h3>✅ Connected</h3>
+                    <h3 id="connectionStatus">✅ Connected</h3>
                     <div class="wallet-address" id="walletAddress">-</div>
                     <div class="wallet-network" id="walletNetwork">-</div>
+                    <div id="networkWarning" class="status-error" style="display: none; margin: 10px 0;">
+                        ⚠️ Please switch to Ethereum Mainnet to mint
+                    </div>
                     <button class="mint-button" onclick="disconnectWallet()" style="background: #ff4444; color: white;">
                         Disconnect
                     </button>
@@ -533,141 +649,214 @@
             <div id="walletError" class="status-error" style="display: none;"></div>
         </div>
 
-        <div class="mint-section" id="allowlistSection" style="display: none;">
-            <h2>🎫 Allowlist Minting</h2>
-            <div class="proof-status" id="proofStatus">
-                <strong>Proof Status:</strong> <span id="proofStatusText">Checking...</span>
+        <!-- Wallet Selection Modal -->
+        <div id="walletModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>🔌 Choose Your Wallet</h2>
+                    <span class="close" onclick="closeWalletModal()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <div class="wallet-grid">
+                        <div class="wallet-option" onclick="connectMetaMask()">
+                            <div class="wallet-icon">🦊</div>
+                            <div class="wallet-name">MetaMask</div>
+                            <div class="wallet-description">Browser Extension</div>
+                        </div>
+                        <div class="wallet-option" onclick="connectCoinbase()">
+                            <div class="wallet-icon">🪙</div>
+                            <div class="wallet-name">Coinbase Wallet</div>
+                            <div class="wallet-description">Browser Extension</div>
+                        </div>
+                        <div class="wallet-option" onclick="connectPhantom()">
+                            <div class="wallet-icon">👻</div>
+                            <div class="wallet-name">Phantom</div>
+                            <div class="wallet-description">Browser Extension</div>
+                        </div>
+                        <div class="wallet-option" onclick="connectBrave()">
+                            <div class="wallet-icon">🦁</div>
+                            <div class="wallet-name">Brave Wallet</div>
+                            <div class="wallet-description">Built-in Browser Wallet</div>
+                        </div>
+                        <div class="wallet-option" onclick="connectGenericWallet()">
+                            <div class="wallet-icon">🔗</div>
+                            <div class="wallet-name">Other Wallets</div>
+                            <div class="wallet-description">Trust, Rainbow, etc.</div>
+                        </div>
+                    </div>
+                    <div class="wallet-tip" style="margin-top: 20px; padding: 15px; background: rgba(68, 136, 255, 0.1); border: 1px solid rgba(68, 136, 255, 0.3); border-radius: 10px; font-size: 0.9rem; color: #4488ff;">
+                        <strong>💡 Tip:</strong> If you have multiple wallets installed (like MetaMask and Phantom), you may need to temporarily disable one to use the other. Some wallets compete for the same connection.
+                    </div>
+                </div>
             </div>
-            <div class="mint-controls">
-                <input type="number" class="amount-input" id="allowlistAmount" value="1" min="1" max="2" placeholder="Amount">
-                <button class="mint-button" onclick="allowlistMint()" id="allowlistMintBtn">
-                    Mint (Allowlist)
-                </button>
-            </div>
-            <div id="allowlistResult"></div>
         </div>
 
         <div class="mint-section" id="publicSection" style="display: none;">
             <h2>🌐 Public Minting</h2>
             <div class="mint-controls">
                 <input type="number" class="amount-input" id="publicAmount" value="1" min="1" max="10" placeholder="Amount">
-                <button class="mint-button" onclick="publicMint()" id="publicMintBtn">
-                    Mint (Public)
+                <button class="mint-button" onclick="mint()" id="mintBtn">
+                    Mint
                 </button>
             </div>
-            <div id="publicResult"></div>
+            <div id="mintResult"></div>
         </div>
 
         <div class="footer">
             <p>Statix NFT - Fully On-Chain Generative Art</p>
-            <p>Contract: <span id="contractAddress">YOUR_CONTRACT_ADDRESS</span></p>
+            <p>Contract: <span id="contractAddress">ENTER CONTRACT ADDRESS</span></p>
         </div>
     </div>
 
     <script>
         // Configuration
-        const CONTRACT_ADDRESS = 'YOUR_CONTRACT_ADDRESS'; // Replace with your deployed contract address
+        const CONTRACT_ADDRESS = 'ENTER CONTRACT ADDRESS';
         
-
-        
-        // IPFS configuration for allowlist
-        const ALLOWLIST_CID = 'YOUR_ALLOWLIST_CID'; // Replace with your IPFS CID
-const PROOFS_CID = 'YOUR_PROOFS_CID'; // Replace with your IPFS CID
-        const IPFS_GATEWAY = 'YOUR_IPFS_GATEWAY'; // Replace with your preferred IPFS gateway
-        
-        // Local fallback paths
-        const LOCAL_ALLOWLIST_PATH = './allowlist.json';
-        const LOCAL_PROOFS_PATH = './allowlistProofs.json';
-        
-        // Utility to get query param
-        function getParam(name) {
-            const url = new URL(window.location.href);
-            return url.searchParams.get(name);
-        }
-        
-        const CONTRACT_ABI = [{"inputs":[{"internalType":"string","name":"name","type":"string"},{"internalType":"string","name":"symbol","type":"string"}],"stateMutability":"nonpayable","type":"constructor"},{"inputs":[],"name":"ApprovalCallerNotOwnerNorApproved","type":"error"},{"inputs":[],"name":"ApprovalQueryForNonexistentToken","type":"error"},{"inputs":[],"name":"BalanceQueryForZeroAddress","type":"error"},{"inputs":[{"internalType":"uint256","name":"_size","type":"uint256"},{"internalType":"uint256","name":"_start","type":"uint256"},{"internalType":"uint256","name":"_end","type":"uint256"}],"name":"InvalidCodeAtRange","type":"error"},{"inputs":[],"name":"MintERC2309QuantityExceedsLimit","type":"error"},{"inputs":[],"name":"MintToZeroAddress","type":"error"},{"inputs":[],"name":"MintZeroQuantity","type":"error"},{"inputs":[],"name":"NotCompatibleWithSpotMints","type":"error"},{"inputs":[],"name":"OwnerQueryForNonexistentToken","type":"error"},{"inputs":[],"name":"OwnershipNotInitializedForExtraData","type":"error"},{"inputs":[],"name":"SequentialMintExceedsLimit","type":"error"},{"inputs":[],"name":"SequentialUpToTooSmall","type":"error"},{"inputs":[],"name":"SpotMintTokenIdTooSmall","type":"error"},{"inputs":[],"name":"TokenAlreadyExists","type":"error"},{"inputs":[],"name":"TokenIdsNotStrictlyAscending","type":"error"},{"inputs":[],"name":"TransferCallerNotOwnerNorApproved","type":"error"},{"inputs":[],"name":"TransferFromIncorrectOwner","type":"error"},{"inputs":[],"name":"TransferToNonERC721ReceiverImplementer","type":"error"},{"inputs":[],"name":"TransferToZeroAddress","type":"error"},{"inputs":[],"name":"URIQueryForNonexistentToken","type":"error"},{"inputs":[],"name":"WriteError","type":"error"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"bytes32","name":"merkleRoot","type":"bytes32"}],"name":"AllowlistMerkleRootSet","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"owner","type":"address"},{"indexed":true,"internalType":"address","name":"approved","type":"address"},{"indexed":true,"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"Approval","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"owner","type":"address"},{"indexed":true,"internalType":"address","name":"operator","type":"address"},{"indexed":false,"internalType":"bool","name":"approved","type":"bool"}],"name":"ApprovalForAll","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"address","name":"pointer","type":"address"}],"name":"ChunkStored","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint256","name":"fromTokenId","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"toTokenId","type":"uint256"},{"indexed":true,"internalType":"address","name":"from","type":"address"},{"indexed":true,"internalType":"address","name":"to","type":"address"}],"name":"ConsecutiveTransfer","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"to","type":"address"},{"indexed":true,"internalType":"uint256","name":"tokenId","type":"uint256"},{"indexed":true,"internalType":"uint256","name":"oneOfOneIndex","type":"uint256"}],"name":"GhostMinted","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"bool","name":"allowlistOpen","type":"bool"},{"indexed":false,"internalType":"bool","name":"publicOpen","type":"bool"}],"name":"MintPhasesUpdated","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"uint256","name":"allowlistPrice","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"publicPrice","type":"uint256"}],"name":"MintPricesUpdated","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"to","type":"address"},{"indexed":true,"internalType":"uint256","name":"tokenId","type":"uint256"},{"indexed":true,"internalType":"uint256","name":"oneOfOneIndex","type":"uint256"}],"name":"OneOfOneMinted","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"uint256","name":"totalPositions","type":"uint256"}],"name":"OneOfOneShuffleInitialized","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"previousOwner","type":"address"},{"indexed":true,"internalType":"address","name":"newOwner","type":"address"}],"name":"OwnershipTransferred","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"address","name":"account","type":"address"}],"name":"Paused","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"to","type":"address"},{"indexed":true,"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"TokenMinted","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint8","name":"layer","type":"uint8"},{"indexed":true,"internalType":"uint256","name":"index","type":"uint256"},{"indexed":false,"internalType":"string","name":"name","type":"string"},{"indexed":false,"internalType":"string","name":"reason","type":"string"}],"name":"TraitAddFailed","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint8","name":"layer","type":"uint8"},{"indexed":true,"internalType":"uint256","name":"index","type":"uint256"},{"indexed":false,"internalType":"string","name":"name","type":"string"}],"name":"TraitAdded","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint8","name":"layer","type":"uint8"},{"indexed":false,"internalType":"uint256","name":"count","type":"uint256"}],"name":"TraitsAdded","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"from","type":"address"},{"indexed":true,"internalType":"address","name":"to","type":"address"},{"indexed":true,"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"Transfer","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"address","name":"account","type":"address"}],"name":"Unpaused","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"uint256","name":"amount","type":"uint256"}],"name":"WithdrawalSuccessful","type":"event"},{"inputs":[],"name":"MAX_ALLOWLIST_MINTS","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"MAX_PER_WALLET","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"MAX_SUPPLY","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint8","name":"layer","type":"uint8"},{"internalType":"uint256","name":"index","type":"uint256"},{"components":[{"internalType":"string","name":"name","type":"string"},{"internalType":"bytes","name":"image","type":"bytes"}],"internalType":"struct Payload","name":"payload","type":"tuple"},{"internalType":"uint16","name":"rarity","type":"uint16"}],"name":"_addSingleTrait","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"uint8","name":"oneOfOneIndex","type":"uint8"},{"internalType":"string[]","name":"names","type":"string[]"},{"internalType":"bytes[]","name":"imageBytes","type":"bytes[]"},{"internalType":"bool[]","name":"isSvg","type":"bool[]"},{"internalType":"string[]","name":"svgContents","type":"string[]"}],"name":"addGhostTraitsWithBytes","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address[]","name":"chunkPointers","type":"address[]"},{"internalType":"string","name":"name","type":"string"}],"name":"addOneOfOneTraitSSTORE2","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"uint8","name":"layer","type":"uint8"},{"components":[{"internalType":"string","name":"name","type":"string"},{"internalType":"bytes","name":"image","type":"bytes"}],"internalType":"struct Payload[]","name":"payload","type":"tuple[]"},{"internalType":"uint16[]","name":"traitRarities","type":"uint16[]"}],"name":"addTraits","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[],"name":"allowlistMerkleRoot","outputs":[{"internalType":"bytes32","name":"","type":"bytes32"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint8","name":"amount","type":"uint8"},{"internalType":"bytes32[]","name":"merkleProof","type":"bytes32[]"}],"name":"allowlistMint","outputs":[],"stateMutability":"payable","type":"function"},{"inputs":[],"name":"allowlistMintOpen","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"allowlistMintPrice","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"allowlistMinted","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"approve","outputs":[],"stateMutability":"payable","type":"function"},{"inputs":[{"internalType":"address","name":"owner","type":"address"}],"name":"balanceOf","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"getApproved","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"getOneOfOneCount","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"initializeOneOfOneShuffle","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address","name":"owner","type":"address"},{"internalType":"address","name":"operator","type":"address"}],"name":"isApprovedForAll","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint8","name":"amount","type":"uint8"}],"name":"mint","outputs":[],"stateMutability":"payable","type":"function"},{"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"minted","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"name","outputs":[{"internalType":"string","name":"","type":"string"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"owner","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"ownerOf","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"pause","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[],"name":"paused","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"publicMintOpen","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"publicMintPrice","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"renounceOwnership","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address","name":"from","type":"address"},{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"safeTransferFrom","outputs":[],"stateMutability":"payable","type":"function"},{"inputs":[{"internalType":"address","name":"from","type":"address"},{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"tokenId","type":"uint256"},{"internalType":"bytes","name":"_data","type":"bytes"}],"name":"safeTransferFrom","outputs":[],"stateMutability":"payable","type":"function"},{"inputs":[{"internalType":"bytes32","name":"_merkleRoot","type":"bytes32"}],"name":"setAllowlistMerkleRoot","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address","name":"operator","type":"address"},{"internalType":"bool","name":"approved","type":"bool"}],"name":"setApprovalForAll","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"bool","name":"_allowlistOpen","type":"bool"},{"internalType":"bool","name":"_publicOpen","type":"bool"}],"name":"setMintPhases","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"uint256","name":"_allowlistPrice","type":"uint256"},{"internalType":"uint256","name":"_publicPrice","type":"uint256"}],"name":"setMintPrices","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"bytes","name":"data","type":"bytes"}],"name":"storeChunk","outputs":[{"internalType":"address","name":"pointer","type":"address"}],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"bytes4","name":"interfaceId","type":"bytes4"}],"name":"supportsInterface","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"symbol","outputs":[{"internalType":"string","name":"","type":"string"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"tokenURI","outputs":[{"internalType":"string","name":"","type":"string"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"totalSupply","outputs":[{"internalType":"uint256","name":"result","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"from","type":"address"},{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"transferFrom","outputs":[],"stateMutability":"payable","type":"function"},{"inputs":[{"internalType":"address","name":"newOwner","type":"address"}],"name":"transferOwnership","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[],"name":"unpause","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[],"name":"withdraw","outputs":[],"stateMutability":"nonpayable","type":"function"}];
+        // Simplified ABI with only the functions we need
+        const CONTRACT_ABI = [
+            "function totalSupply() view returns (uint256)",
+            "function MAX_SUPPLY() view returns (uint256)",
+            "function MAX_PER_WALLET() view returns (uint8)",
+            "function publicMintPrice() view returns (uint256)",
+            "function publicMintOpen() view returns (bool)",
+            "function mint(uint8 amount) payable",
+            "function paused() view returns (bool)",
+            "function minted(address) view returns (uint256)"
+        ];
 
         let provider, signer, contract;
-        let allowlistData = null;
         let userAddress = null;
-        let currentWallet = null;
 
-        // Check wallet availability
-        function checkWalletAvailability() {
-            // More flexible wallet detection for mobile and desktop
-            const hasEthereum = typeof window.ethereum !== 'undefined';
-            
-            // Check for various wallet types
-            const hasMetaMask = hasEthereum && (
-                window.ethereum.isMetaMask || 
-                window.ethereum.providers?.some(p => p.isMetaMask) ||
-                window.ethereum.isMetaMask === true
-            );
-            
-            const hasCoinbase = hasEthereum && (
-                window.ethereum.isCoinbaseWallet || 
-                window.ethereum.providers?.some(p => p.isCoinbaseWallet) ||
-                window.ethereum.isCoinbaseWallet === true
-            );
-            
-            // Check for mobile wallets
-            const hasMobileWallet = hasEthereum && (
-                window.ethereum.isTrust || 
-                window.ethereum.isTokenPocket ||
-                window.ethereum.isImToken ||
-                window.ethereum.isDapper ||
-                window.ethereum.isStatus ||
-                window.ethereum.isTally ||
-                window.ethereum.isFrame ||
-                window.ethereum.isPhantom ||
-                window.ethereum.isBraveWallet
-            );
-            
-            const hasAnyWallet = hasEthereum;
-            
-            // Enable buttons based on what's available
-            document.getElementById('metamaskButton').disabled = !hasMetaMask;
-            document.getElementById('coinbaseButton').disabled = !hasCoinbase;
-            document.getElementById('walletconnectButton').disabled = !hasAnyWallet;
-            
-            // Show error only if no wallet at all is detected
-            if (!hasAnyWallet) {
-                showWalletError('No compatible wallet found. Please install MetaMask, Coinbase Wallet, or another Ethereum wallet.');
+        // Initialize on page load
+        window.addEventListener('load', function() {
+            // Wait for ethers to be available
+            if (typeof ethers !== 'undefined') {
+                checkWalletAvailability();
+                loadContractData();
             } else {
-                hideWalletError();
+                // Wait a bit and try again
+                setTimeout(() => {
+                    if (typeof ethers !== 'undefined') {
+                        checkWalletAvailability();
+                        loadContractData();
+                    } else {
+                        console.error('Ethers library not loaded');
+                        showWalletError('Failed to load required libraries. Please refresh the page.');
+                    }
+                }, 1000);
+            }
+        });
+
+        // Check if wallet is available
+        function checkWalletAvailability() {
+            const hasEthereum = typeof window.ethereum !== 'undefined';
+            const hasPhantom = typeof window.phantom !== 'undefined' && window.phantom.ethereum;
+            const hasAnyWallet = hasEthereum || hasPhantom;
+            
+            // Detect multiple wallets
+            const detectedWallets = [];
+            
+            if (hasEthereum) {
+                if (window.ethereum.isMetaMask) detectedWallets.push('🦊 MetaMask');
+                if (window.ethereum.isCoinbaseWallet) detectedWallets.push('🪙 Coinbase Wallet');
+                if (window.ethereum.isBraveWallet) detectedWallets.push('🦁 Brave Wallet');
+                if (window.ethereum.isPhantom) detectedWallets.push('👻 Phantom (via ethereum)');
+                
+                // Check providers array for additional wallets
+                if (window.ethereum.providers && window.ethereum.providers.length > 0) {
+                    window.ethereum.providers.forEach(provider => {
+                        if (provider.isMetaMask && !detectedWallets.includes('🦊 MetaMask')) detectedWallets.push('🦊 MetaMask');
+                        if (provider.isCoinbaseWallet && !detectedWallets.includes('🪙 Coinbase Wallet')) detectedWallets.push('🪙 Coinbase Wallet');
+                        if (provider.isBraveWallet && !detectedWallets.includes('🦁 Brave Wallet')) detectedWallets.push('🦁 Brave Wallet');
+                        if (provider.isPhantom && !detectedWallets.includes('👻 Phantom')) detectedWallets.push('👻 Phantom');
+                    });
+                }
+            }
+            
+            if (hasPhantom && !detectedWallets.includes('👻 Phantom')) {
+                detectedWallets.push('👻 Phantom (EVM)');
+            }
+            
+            // Log detected wallets
+            if (detectedWallets.length > 0) {
+                console.log('🔧 Detected wallets:', detectedWallets.join(', '));
+            }
+            
+            const connectButton = document.getElementById('connectButton');
+            
+            if (connectButton) {
+                connectButton.disabled = !hasAnyWallet;
+                if (!hasAnyWallet) {
+                    showWalletError('No wallet detected. Please install MetaMask, Coinbase Wallet, Phantom, or another Ethereum wallet.');
+                } else {
+                    hideWalletError();
+                    
+                    // Show detected wallets in UI if multiple are found
+                    if (detectedWallets.length > 1) {
+                        showWalletInfo(`Multiple wallets detected: ${detectedWallets.join(', ')}. Click Connect Wallet to continue.`);
+                    }
+                }
+            }
+        }
+
+        // Show wallet selection modal
+        function showWalletSelector() {
+            const modal = document.getElementById('walletModal');
+            if (modal) {
+                modal.style.display = 'block';
+            }
+        }
+
+        // Close wallet selection modal
+        function closeWalletModal() {
+            const modal = document.getElementById('walletModal');
+            if (modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('walletModal');
+            if (event.target === modal) {
+                closeWalletModal();
             }
         }
 
         // MetaMask connection
         async function connectMetaMask() {
             try {
+                if (typeof ethers === 'undefined') {
+                    throw new Error('Ethers library not loaded. Please refresh the page.');
+                }
+                
                 if (typeof window.ethereum === 'undefined') {
-                    throw new Error('MetaMask is not installed. Please install MetaMask extension or mobile app.');
+                    throw new Error('MetaMask is not installed. Please install MetaMask extension.');
                 }
 
-                // Try to find MetaMask provider - more flexible for mobile
-                let provider = window.ethereum;
-                
-                // Handle multiple providers (desktop)
-                if (window.ethereum.providers && window.ethereum.providers.length > 0) {
+                console.log('🦊 Attempting MetaMask connection...');
+
+                // Check if current provider is MetaMask
+                if (window.ethereum.isMetaMask) {
+                    console.log('🦊 Using primary MetaMask provider');
+                    await connectEthereumWallet('MetaMask', window.ethereum);
+                    closeWalletModal();
+                    return;
+                }
+
+                // Try to find MetaMask in providers array
+                if (window.ethereum.providers) {
                     const metamaskProvider = window.ethereum.providers.find(p => p.isMetaMask);
                     if (metamaskProvider) {
-                        provider = metamaskProvider;
-                    }
-                }
-                
-                // For mobile, window.ethereum might be MetaMask directly
-                if (!provider.isMetaMask && !provider.isMetaMask === true) {
-                    // Try to detect if it's a mobile wallet that supports Ethereum
-                    if (provider.request) {
-                        // Assume it's a compatible wallet
-                        await connectEthereumWallet('Mobile Wallet', provider);
+                        console.log('🦊 Using MetaMask from providers array');
+                        await connectEthereumWallet('MetaMask', metamaskProvider);
+                        closeWalletModal();
                         return;
                     }
-                    throw new Error('MetaMask not found. Please make sure MetaMask is installed and unlocked.');
                 }
 
-                await connectEthereumWallet('MetaMask', provider);
+                throw new Error('MetaMask not found. Please make sure MetaMask is installed and unlocked.');
+
             } catch (error) {
                 showWalletError('MetaMask connection failed: ' + error.message);
             }
@@ -676,29 +865,124 @@ const PROOFS_CID = 'YOUR_PROOFS_CID'; // Replace with your IPFS CID
         // Coinbase Wallet connection
         async function connectCoinbase() {
             try {
+                if (typeof ethers === 'undefined') {
+                    throw new Error('Ethers library not loaded. Please refresh the page.');
+                }
+                
                 if (typeof window.ethereum === 'undefined') {
                     throw new Error('Coinbase Wallet is not installed. Please install Coinbase Wallet extension.');
                 }
 
-                // Try to find Coinbase provider
-                let provider = window.ethereum;
-                if (window.ethereum.providers) {
-                    provider = window.ethereum.providers.find(p => p.isCoinbaseWallet);
-                }
-                
-                if (!provider || !provider.isCoinbaseWallet) {
-                    throw new Error('Coinbase Wallet not found. Please make sure Coinbase Wallet is installed and unlocked.');
+                console.log('🪙 Attempting Coinbase Wallet connection...');
+
+                // Check if current provider is Coinbase
+                if (window.ethereum.isCoinbaseWallet) {
+                    console.log('🪙 Using primary Coinbase Wallet provider');
+                    await connectEthereumWallet('Coinbase Wallet', window.ethereum);
+                    closeWalletModal();
+                    return;
                 }
 
-                await connectEthereumWallet('Coinbase', provider);
+                // Try to find Coinbase in providers array
+                if (window.ethereum.providers) {
+                    const coinbaseProvider = window.ethereum.providers.find(p => p.isCoinbaseWallet);
+                    if (coinbaseProvider) {
+                        console.log('🪙 Using Coinbase Wallet from providers array');
+                        await connectEthereumWallet('Coinbase Wallet', coinbaseProvider);
+                        closeWalletModal();
+                        return;
+                    }
+                }
+
+                throw new Error('Coinbase Wallet not found. Please make sure Coinbase Wallet is installed and unlocked.');
+
             } catch (error) {
                 showWalletError('Coinbase Wallet connection failed: ' + error.message);
+            }
+        }
+
+        // Phantom wallet connection
+        async function connectPhantom() {
+            try {
+                if (typeof ethers === 'undefined') {
+                    throw new Error('Ethers library not loaded. Please refresh the page.');
+                }
+                
+                console.log('👻 Attempting Phantom connection...');
+
+                // Check for Phantom's own injection first
+                if (typeof window.phantom !== 'undefined' && window.phantom.ethereum) {
+                    console.log('👻 Using Phantom EVM provider');
+                    await connectEthereumWallet('Phantom', window.phantom.ethereum);
+                    closeWalletModal();
+                    return;
+                }
+                
+                // Fallback: Check if Phantom is in window.ethereum providers
+                if (typeof window.ethereum !== 'undefined') {
+                    if (window.ethereum.providers && window.ethereum.providers.length > 0) {
+                        for (let i = 0; i < window.ethereum.providers.length; i++) {
+                            const provider = window.ethereum.providers[i];
+                            if (provider.isPhantom) {
+                                console.log('👻 Using Phantom from providers array');
+                                await connectEthereumWallet('Phantom', provider);
+                                closeWalletModal();
+                                return;
+                            }
+                        }
+                    }
+                    
+                    // Last resort: try window.ethereum if it's not MetaMask
+                    if (!window.ethereum.isMetaMask) {
+                        console.log('👻 Using fallback provider');
+                        await connectEthereumWallet('Phantom', window.ethereum);
+                        closeWalletModal();
+                        return;
+                    }
+                }
+
+                throw new Error('Phantom not found. Please make sure Phantom is installed and unlocked.');
+
+            } catch (error) {
+                showWalletError('Phantom connection failed: ' + error.message);
+            }
+        }
+
+        // Brave wallet connection
+        async function connectBrave() {
+            try {
+                if (typeof ethers === 'undefined') {
+                    throw new Error('Ethers library not loaded. Please refresh the page.');
+                }
+                
+                if (typeof window.ethereum === 'undefined') {
+                    throw new Error('Brave Wallet is not available. Please use Brave browser with wallet enabled.');
+                }
+
+                // Try to find Brave provider
+                let braveProvider = window.ethereum;
+                if (window.ethereum.providers) {
+                    braveProvider = window.ethereum.providers.find(p => p.isBraveWallet);
+                }
+                
+                if (!braveProvider || !braveProvider.isBraveWallet) {
+                    throw new Error('Brave Wallet not found. Please make sure you are using Brave browser with wallet enabled.');
+                }
+
+                await connectEthereumWallet('Brave Wallet', braveProvider);
+                closeWalletModal();
+            } catch (error) {
+                showWalletError('Brave Wallet connection failed: ' + error.message);
             }
         }
 
         // Generic wallet connection (for any Ethereum wallet)
         async function connectGenericWallet() {
             try {
+                if (typeof ethers === 'undefined') {
+                    throw new Error('Ethers library not loaded. Please refresh the page.');
+                }
+                
                 if (typeof window.ethereum === 'undefined') {
                     throw new Error('No Ethereum wallet detected. Please install a compatible wallet.');
                 }
@@ -714,475 +998,136 @@ const PROOFS_CID = 'YOUR_PROOFS_CID'; // Replace with your IPFS CID
                 else if (window.ethereum.isFrame) walletName = 'Frame';
                 else if (window.ethereum.isPhantom) walletName = 'Phantom';
                 else if (window.ethereum.isBraveWallet) walletName = 'Brave Wallet';
+                else if (window.ethereum.isMetaMask) walletName = 'MetaMask';
+                else if (window.ethereum.isCoinbaseWallet) walletName = 'Coinbase Wallet';
 
                 await connectEthereumWallet(walletName, window.ethereum);
+                closeWalletModal();
             } catch (error) {
                 showWalletError('Wallet connection failed: ' + error.message);
             }
         }
 
-        // WalletConnect connection (placeholder for future implementation)
-        async function connectWalletConnect() {
-            await connectGenericWallet();
-        }
-
         // Generic Ethereum wallet connection
-        async function connectEthereumWallet(walletName, provider) {
+        async function connectEthereumWallet(walletName, walletProvider) {
             try {
                 hideWalletError();
                 
-                // Request account access - handle mobile wallets better
-                let accounts;
-                try {
-                    accounts = await provider.request({ 
+                // Request account access
+                const accounts = await walletProvider.request({ 
                     method: 'eth_requestAccounts' 
                 });
-                } catch (requestError) {
-                    // For some mobile wallets, try alternative methods
-                    try {
-                        accounts = await provider.request({ 
-                            method: 'eth_accounts' 
-                        });
-                    } catch (accountsError) {
-                        throw new Error('Could not access wallet accounts. Please make sure your wallet is unlocked.');
-                    }
-                }
-                
+
                 if (!accounts || accounts.length === 0) {
                     throw new Error('No accounts found. Please unlock your wallet.');
                 }
 
-                // Create provider and signer
-                const web3Provider = new ethers.providers.Web3Provider(provider);
-                signer = web3Provider.getSigner();
-                contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
                 userAddress = accounts[0];
-                currentWallet = walletName;
+
+                // Create provider and signer
+                provider = new ethers.providers.Web3Provider(walletProvider);
+                signer = provider.getSigner();
+                contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+                // Check if connected to correct network
+                const network = await provider.getNetwork();
+                if (network.chainId !== 1) {
+                    showWalletError('Please switch to Ethereum Mainnet. Current network: ' + network.name + ' (Chain ID: ' + network.chainId + ')');
+                    // Reset connection state
+                    provider = null;
+                    signer = null;
+                    contract = null;
+                    userAddress = null;
+                    return false;
+                }
 
                 // Update UI
                 updateWalletUI();
-                await loadProofsFromIPFS();
-                await refreshContractState();
                 setupEthereumListeners();
+                await refreshData();
+
+                return true;
 
             } catch (error) {
                 throw new Error(error.message);
             }
         }
 
-        // Legacy function for backward compatibility
-        async function connectWallet() {
-            await connectMetaMask();
-        }
-
+        // Update wallet UI
         function updateWalletUI() {
             const walletButtons = document.getElementById('walletButtons');
             const walletInfo = document.getElementById('walletInfo');
+            const publicSection = document.getElementById('publicSection');
             const walletAddress = document.getElementById('walletAddress');
             const walletNetwork = document.getElementById('walletNetwork');
 
             if (userAddress) {
                 walletButtons.style.display = 'none';
                 walletInfo.style.display = 'block';
+                publicSection.style.display = 'block';
                 walletAddress.textContent = userAddress;
                 
-                // Show network info
                 if (provider) {
                     provider.getNetwork().then(network => {
-                        const networkDisplayName = (network.chainId === 1) ? "Ethereum Mainnet" : network.name;
-                        walletNetwork.textContent = `${currentWallet} - ${networkDisplayName}`;
+                        const networkName = network.chainId === 1 ? "Ethereum Mainnet" : network.name;
+                        const isCorrectNetwork = network.chainId === 1;
+                        walletNetwork.textContent = networkName;
+                        walletNetwork.style.color = isCorrectNetwork ? "#00ff88" : "#ff4444";
+                        
+                        // Update connection status
+                        const connectionStatus = document.getElementById('connectionStatus');
+                        const networkWarning = document.getElementById('networkWarning');
+                        
+                        if (connectionStatus) {
+                            connectionStatus.textContent = isCorrectNetwork ? "✅ Connected" : "⚠️ Wrong Network";
+                            connectionStatus.style.color = isCorrectNetwork ? "#00ff88" : "#ff4444";
+                        }
+                        
+                        // Show/hide network warning
+                        if (networkWarning) {
+                            networkWarning.style.display = isCorrectNetwork ? 'none' : 'block';
+                        }
+                        
+                        // Show/hide mint section based on network
+                        if (publicSection) {
+                            publicSection.style.display = isCorrectNetwork ? 'block' : 'none';
+                        }
+                        
+                        // Show network warning if on wrong network
+                        if (!isCorrectNetwork) {
+                            showWalletError('Please switch to Ethereum Mainnet. Current network: ' + network.name + ' (Chain ID: ' + network.chainId + ')');
+                        } else {
+                            hideWalletError();
+                        }
                     }).catch(() => {
-                        walletNetwork.textContent = `${currentWallet}`;
+                        walletNetwork.textContent = "Unknown Network";
+                        walletNetwork.style.color = "#ff4444";
+                        
+                        const connectionStatus = document.getElementById('connectionStatus');
+                        if (connectionStatus) {
+                            connectionStatus.textContent = "⚠️ Network Error";
+                            connectionStatus.style.color = "#ff4444";
+                        }
                     });
-                } else {
-                    walletNetwork.textContent = `${currentWallet}`;
                 }
-                
-                // Show mint sections
-                document.getElementById('allowlistSection').style.display = 'block';
-                document.getElementById('publicSection').style.display = 'block';
             } else {
                 walletButtons.style.display = 'block';
                 walletInfo.style.display = 'none';
-                
-                // Hide mint sections
-                document.getElementById('allowlistSection').style.display = 'none';
-                document.getElementById('publicSection').style.display = 'none';
+                publicSection.style.display = 'none';
             }
         }
 
-        function showWalletError(message) {
-            const errorDiv = document.getElementById('walletError');
-            errorDiv.textContent = message;
-            errorDiv.style.display = 'block';
-        }
-
-        function hideWalletError() {
-            const errorDiv = document.getElementById('walletError');
-            errorDiv.style.display = 'none';
-        }
-
-        async function loadProofsFromIPFS() {
-            try {
-                showInfo('proofStatusText', 'Loading proofs from IPFS...');
-                
-                // Try IPFS first
-                let allowlistDataFromIPFS, proofsData;
-                
-                try {
-                // Load allowlist data from IPFS
-                const allowlistUrl = `${IPFS_GATEWAY}${ALLOWLIST_CID}`;
-                const proofsUrl = `${IPFS_GATEWAY}${PROOFS_CID}`;
-                
-                const [allowlistResponse, proofsResponse] = await Promise.all([
-                    fetch(allowlistUrl),
-                    fetch(proofsUrl)
-                ]);
-                
-                if (!allowlistResponse.ok) {
-                        throw new Error(`IPFS allowlist failed: ${allowlistResponse.status}`);
-                }
-                
-                if (!proofsResponse.ok) {
-                        throw new Error(`IPFS proofs failed: ${proofsResponse.status}`);
-                    }
-                    
-                    allowlistDataFromIPFS = await allowlistResponse.json();
-                    proofsData = await proofsResponse.json();
-                    
-                    showInfo('proofStatusText', '✅ Loaded from IPFS');
-                    
-                } catch (ipfsError) {
-                    // IPFS failed, try local fallback
-                    showInfo('proofStatusText', 'IPFS failed, trying local backup...');
-                    
-                    try {
-                        const [localAllowlistResponse, localProofsResponse] = await Promise.all([
-                            fetch(LOCAL_ALLOWLIST_PATH),
-                            fetch(LOCAL_PROOFS_PATH)
-                        ]);
-                        
-                        if (!localAllowlistResponse.ok) {
-                            throw new Error(`Local allowlist failed: ${localAllowlistResponse.status}`);
-                }
-                
-                        if (!localProofsResponse.ok) {
-                            throw new Error(`Local proofs failed: ${localProofsResponse.status}`);
-                        }
-                        
-                        allowlistDataFromIPFS = await localAllowlistResponse.json();
-                        proofsData = await localProofsResponse.json();
-                        
-                        showInfo('proofStatusText', '✅ Loaded from local backup');
-                        
-                    } catch (localError) {
-                        throw new Error(`Both IPFS and local backup failed. IPFS: ${ipfsError.message}, Local: ${localError.message}`);
-                    }
-                }
-                
-
-                
-                // Check if user is in allowlist
-                const normalizedAddress = userAddress.toLowerCase();
-                const isInAllowlist = allowlistDataFromIPFS.addresses.some(addr => 
-                    addr.toLowerCase() === normalizedAddress
-                );
-                
-                if (!isInAllowlist) {
-                    showError('proofStatusText', '❌ Address not in allowlist');
-                    return;
-                }
-                
-                // Get proof for user - try both lowercase and original case
-                let userProof = proofsData[normalizedAddress];
-                if (!userProof) {
-                    // Try with original case from allowlist
-                    const originalAddress = allowlistDataFromIPFS.addresses.find(addr => 
-                        addr.toLowerCase() === normalizedAddress
-                    );
-                    if (originalAddress) {
-                        userProof = proofsData[originalAddress];
-                    }
-                }
-                if (!userProof) {
-                    showError('proofStatusText', '❌ No proof found for address');
-                    return;
-                }
-                
-
-                
-                // Create allowlist data structure compatible with existing code
-                // Ensure userProof is a proper array of hex strings
-                const formattedProof = Array.isArray(userProof) ? userProof : [userProof];
-                allowlistData = {
-                    merkleRoot: allowlistDataFromIPFS.merkleRoot,
-                    addresses: [normalizedAddress],
-                    proofs: {
-                        [normalizedAddress]: formattedProof
-                    }
-                };
-                
-                showSuccess('proofStatusText', '✅ Proofs loaded from IPFS');
-                checkAllowlistStatus();
-
-            } catch (error) {
-                showError('proofStatusText', 'Failed to load proofs: ' + error.message);
-                console.error('Proof loading error:', error);
-            }
-        }
-
-        async function checkAllowlistStatus() {
-            if (!userAddress || !allowlistData) return;
-
-            try {
-                const normalizedAddress = userAddress.toLowerCase();
-                const userProof = allowlistData.proofs[normalizedAddress];
-                const isInAllowlist = allowlistData.addresses.some(addr => 
-                    addr.toLowerCase() === normalizedAddress
-                );
-                
-                if (isInAllowlist && userProof) {
-                    showSuccess('proofStatusText', '✅ Address found in allowlist');
-                } else {
-                    showError('proofStatusText', '❌ Address not in allowlist');
-                }
-
-            } catch (error) {
-                showError('proofStatusText', 'Error checking allowlist: ' + error.message);
-            }
-        }
-
-        async function refreshContractState() {
-            try {
-                // Create provider if not exists (for initial load)
-                if (!provider && typeof window.ethereum !== 'undefined') {
-                    provider = new ethers.providers.Web3Provider(window.ethereum);
-                }
-                
-                if (!provider) {
-                    return;
-                }
-                
-                // Create contract if not exists
-                if (!contract) {
-                    contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
-                }
-                
-                showLoading('totalSupply', 'Loading...');
-                document.getElementById('supplyError').style.display = 'none';
-                const [allowlistOpen, publicOpen, allowlistPrice, publicPrice, totalSupply, maxSupply, network] = await Promise.all([
-                    contract.allowlistMintOpen(),
-                    contract.publicMintOpen(),
-                    contract.allowlistMintPrice(),
-                    contract.publicMintPrice(),
-                    contract.totalSupply(),
-                    contract.MAX_SUPPLY(),
-                    provider.getNetwork()
-                ]);
-
-                // Update stats
-                document.getElementById('totalSupply').textContent = totalSupply.toString();
-                document.getElementById('maxSupply').textContent = maxSupply.toString();
-                document.getElementById('remainingSupply').textContent = (maxSupply - totalSupply).toString();
-                document.getElementById('allowlistPrice').textContent = ethers.utils.formatEther(allowlistPrice);
-                document.getElementById('publicPrice').textContent = ethers.utils.formatEther(publicPrice);
-                const networkDisplayName = (network.chainId === 1) ? "Ethereum Mainnet" : network.name;
-                document.getElementById('networkName').textContent = networkDisplayName;
-
-                // Phase highlighting
-                const allowlistPhase = document.getElementById('allowlistPhase');
-                const publicPhase = document.getElementById('publicPhase');
-                const allowlistBadge = document.getElementById('allowlistBadge');
-                const publicBadge = document.getElementById('publicBadge');
-                allowlistPhase.className = 'phase ' + (allowlistOpen ? 'live' : 'inactive');
-                publicPhase.className = 'phase ' + (publicOpen ? 'live' : 'inactive');
-                allowlistBadge.innerHTML = allowlistOpen ? '<span class="phase-badge live">LIVE</span>' : '<span class="phase-badge closed">CLOSED</span>';
-                publicBadge.innerHTML = publicOpen ? '<span class="phase-badge live">LIVE</span>' : '<span class="phase-badge closed">CLOSED</span>';
-            } catch (error) {
-                document.getElementById('totalSupply').textContent = '-';
-                document.getElementById('remainingSupply').textContent = '-';
-                document.getElementById('supplyError').style.display = 'block';
-                document.getElementById('supplyError').textContent = 'Error loading supply: ' + error.message;
-                // Don't show error alert for initial load failures
-                if (provider && contract) {
-                    showError(null, 'Failed to load contract state: ' + error.message);
-                }
-            }
-        }
-
-        async function allowlistMint() {
-            if (!contract || !signer || !allowlistData) {
-                showError('allowlistResult', 'Please connect wallet and ensure proofs are loaded');
-                return;
-            }
-
-            try {
-                const amount = parseInt(document.getElementById('allowlistAmount').value);
-                const normalizedAddress = userAddress.toLowerCase();
-                
-                // Validate amount
-                if (amount < 1 || amount > 2) {
-                    showError('allowlistResult', 'Invalid amount. Must be 1-2 tokens.');
-                    return;
-                }
-                
-                const proofArray = allowlistData.proofs[normalizedAddress];
-                if (!proofArray) {
-                    showError('allowlistResult', 'No proof found for your address');
-                    return;
-                }
-
-                // Calculate the value to send
-                const allowlistPrice = await contract.allowlistMintPrice();
-                const value = allowlistPrice.mul(amount);
-
-                // Final confirmation
-                const confirmMint = confirm(`Confirm allowlist mint:\nAmount: ${amount} tokens\nPrice: ${ethers.utils.formatEther(value)} ETH\n\nAre you sure?`);
-                if (!confirmMint) return;
-
-                showLoading('allowlistResult', 'Minting...');
-
-                // Convert proof array to the exact format the contract expects: [0xstring,0xstring,0xstring]
-                // Remove any quotes, spaces, and ensure proper comma separation
-                const proofBytes32 = proofArray.map(p => p.toString().trim());
-
-                // Encode transaction data
-                const txData = contract.interface.encodeFunctionData('allowlistMint', [amount, proofBytes32]);
-
-                // Check contract state before minting
-                const [allowlistOpen, publicOpen, paused, merkleRoot, userAllowlistMinted] = await Promise.all([
-                    contract.allowlistMintOpen(),
-                    contract.publicMintOpen(),
-                    contract.paused ? contract.paused() : Promise.resolve(false),
-                    contract.allowlistMerkleRoot(),
-                    contract.allowlistMinted(userAddress)
-                ]);
-
-                // Check user's current balance and allowlist status
-                try {
-                    const balance = await contract.balanceOf(userAddress);
-                    
-                    // Check allowlist mint status
-                        const allowlistMinted = await contract.allowlistMinted(userAddress);
-                    
-                    if (allowlistMinted.toNumber() + amount > 2) {
-                        showError('allowlistResult', `Cannot mint ${amount}. You have already minted ${allowlistMinted.toString()} and the limit is 2.`);
-                        return;
-                    }
-                    
-                    } catch (e) {
-                    // Silently handle errors
-                    }
-                    
-                // Verify the proof is valid before sending
-                try {
-                    // Test if the proof can be encoded properly
-                    const testEncode = contract.interface.encodeFunctionData('allowlistMint', [amount, proofBytes32]);
-                } catch (encodeError) {
-                    showError('allowlistResult', 'Proof encoding failed: ' + encodeError.message);
-                    return;
-                }
-
-                // Get current transaction parameters
-                const nonce = await signer.getTransactionCount();
-                const gasPrice = await provider.getGasPrice();
-
-                const tx = await contract.allowlistMint(amount, proofBytes32, { 
-                    value: value,
-                    gasLimit: 300000  // Set explicit gas limit like Etherscan
-                });
-                try {
-                    const receipt = await tx.wait();
-                    if (receipt.status === 0) {
-                        throw new Error('Transaction reverted by contract');
-                    }
-                    showSuccess('allowlistResult', `✅ Mint successful!\nTransaction: ${receipt.transactionHash}`);
-                    await refreshContractState();
-                } catch (error) {
-                    throw error;
-                }
-
-            } catch (error) {
-                showError('allowlistResult', 'Mint failed: ' + error.message);
-            }
-        }
-
-        async function publicMint() {
-            if (!contract || !signer) {
-                showError('publicResult', 'Please connect your wallet first');
-                return;
-            }
-
-            try {
-                const amount = parseInt(document.getElementById('publicAmount').value);
-                // Ensure amount is passed as uint8
-                const amountUint8 = amount & 0xff;
-                const publicPrice = await contract.publicMintPrice();
-                const value = publicPrice.mul(amount);
-
-                // Validate amount
-                if (amount < 1 || amount > 10) {
-                    showError('publicResult', 'Invalid amount. Must be 1-10 tokens.');
-                    return;
-                }
-
-                // Final confirmation
-                const confirmMint = confirm(`Confirm public mint:\nAmount: ${amount} tokens\nPrice: ${ethers.utils.formatEther(value)} ETH\n\nAre you sure?`);
-                if (!confirmMint) return;
-
-                showLoading('publicResult', 'Minting...');
-
-                const tx = await contract.mint(amountUint8, { value });
-                const receipt = await tx.wait();
-
-                showSuccess('publicResult', `✅ Mint successful!\nTransaction: ${receipt.transactionHash}`);
-                await refreshContractState();
-
-            } catch (error) {
-                showError('publicResult', 'Mint failed: ' + error.message);
-            }
-        }
-
-        function showLoading(elementId, message) {
-            const el = document.getElementById(elementId);
-            if (el) el.innerHTML = `<div class="status-info"><span class="loading"></span> ${message}</div>`;
-        }
-
-        function showSuccess(elementId, message) {
-            const el = document.getElementById(elementId);
-            if (el) el.innerHTML = `<div class="status-success">${message}</div>`;
-        }
-
-        function showError(elementId, message) {
-            const el = elementId ? document.getElementById(elementId) : null;
-            if (el) {
-                const errorDiv = document.createElement('div');
-                errorDiv.className = 'error';
-                errorDiv.textContent = message;
-                el.appendChild(errorDiv);
-            } else {
-                // fallback: alert
-                alert(message);
-            }
-        }
-
-        function showInfo(elementId, message) {
-            document.getElementById(elementId).textContent = message;
-        }
-
+        // Disconnect wallet
         function disconnectWallet() {
             provider = null;
             signer = null;
             contract = null;
             userAddress = null;
-            currentWallet = null;
-            allowlistData = null;
             updateWalletUI();
             hideWalletError();
-            showInfo('proofStatusText', 'Wallet disconnected');
         }
 
-        // Add safe event listeners for window.ethereum
+        // Setup Ethereum event listeners
         function setupEthereumListeners() {
             if (window.ethereum?.on) {
                 window.ethereum.on('accountsChanged', function (accounts) {
@@ -1191,27 +1136,361 @@ const PROOFS_CID = 'YOUR_PROOFS_CID'; // Replace with your IPFS CID
                     } else {
                         userAddress = accounts[0];
                         updateWalletUI();
-                        checkAllowlistStatus();
+                        refreshData();
                     }
                 });
+
                 window.ethereum.on('chainChanged', function (chainId) {
-                    refreshContractState();
-                });
-                window.ethereum.on('disconnect', function () {
-                    disconnectWallet();
+                    console.log('Chain changed to:', chainId);
+                    if (provider && contract) {
+                        // Update UI immediately to show network status
+                        updateWalletUI();
+                        // Then refresh data if on correct network
+                        if (parseInt(chainId) === 1) {
+                            refreshData();
+                        }
+                    }
                 });
             }
         }
 
-        // Auto-initialize when page loads
-        window.addEventListener('load', function() {
-            checkWalletAvailability();
-            // Initialize contract state even without wallet connection
-            refreshContractState();
-            // No auto-connect! User must click a button to connect.
-        });
+        // RPC Providers configuration
+        const RPC_PROVIDERS = [
+            {
+                name: 'Alchemy',
+                url: 'https://eth-mainnet.g.alchemy.com/v2/"apikey"',
+                requiresKey: true
+            },
+            {
+                name: 'Ankr',
+                url: 'https://rpc.ankr.com/eth/',
+                requiresKey: false
+            },
+            {
+                name: 'Cloudflare',
+                url: 'https://cloudflare-eth.com',
+                requiresKey: false
+            },
+            {
+                name: 'Public RPC',
+                url: 'https://ethereum.publicnode.com',
+                requiresKey: false
+            }
+        ];
 
+        let currentProviderIndex = 0;
+        let publicProvider = null;
+        let publicContract = null;
 
+        // Create provider with automatic fallback
+        async function createProviderWithFallback() {
+            for (let i = 0; i < RPC_PROVIDERS.length; i++) {
+                try {
+                    const providerConfig = RPC_PROVIDERS[i];
+                    
+                    const provider = new ethers.providers.JsonRpcProvider(providerConfig.url);
+                    
+                    // Test the provider with a simple call
+                    await provider.getNetwork();
+                    
+                    currentProviderIndex = i;
+                    return provider;
+                    
+                } catch (error) {
+                    continue;
+                }
+            }
+            
+            throw new Error('All RPC providers failed');
+        }
+
+        // Load contract data using public provider with fallback
+        async function loadContractData() {
+            try {
+                if (typeof ethers === 'undefined') {
+                    console.error('Ethers library not loaded');
+                    return;
+                }
+                
+                // Create provider with fallback
+                if (!publicProvider) {
+                    publicProvider = await createProviderWithFallback();
+                    publicContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, publicProvider);
+                }
+
+                const [totalSupply, maxSupply, publicPrice, publicOpen] = await Promise.all([
+                    publicContract.totalSupply(),
+                    publicContract.MAX_SUPPLY(),
+                    publicContract.publicMintPrice(),
+                    publicContract.publicMintOpen()
+                ]);
+
+                // Update UI
+                document.getElementById('totalSupply').textContent = totalSupply.toString();
+                document.getElementById('maxSupply').textContent = maxSupply.toString();
+                document.getElementById('remainingSupply').textContent = (maxSupply - totalSupply).toString();
+                document.getElementById('publicPrice').textContent = ethers.utils.formatEther(publicPrice);
+
+                // Update phase indicator
+                const publicPhase = document.getElementById('publicPhase');
+                const publicBadge = document.getElementById('publicBadge');
+                if (publicPhase && publicBadge) {
+                    publicPhase.className = 'phase ' + (publicOpen ? 'live' : 'inactive');
+                    publicBadge.innerHTML = publicOpen ? '<span class="phase-badge live">LIVE</span>' : '<span class="phase-badge closed">CLOSED</span>';
+                }
+
+                // Update network name to show which provider we're using
+                const networkName = document.getElementById('networkName');
+                if (networkName) {
+                    networkName.textContent = `Ethereum Mainnet `;
+                }
+
+            } catch (error) {
+                console.error('Failed to load contract data:', error);
+                
+                // If current provider failed, try to switch to next one
+                if (publicProvider) {
+                    console.log('Current provider failed, trying next provider...');
+                    publicProvider = null;
+                    publicContract = null;
+                    currentProviderIndex = (currentProviderIndex + 1) % RPC_PROVIDERS.length;
+                    
+                    // Retry after a short delay
+                    setTimeout(() => {
+                        loadContractData();
+                    }, 1000);
+                }
+            }
+        }
+
+        // Refresh data
+        async function refreshData() {
+            if (contract && provider) {
+                // Use connected wallet
+                await refreshWithConnectedWallet();
+            } else {
+                // Use public provider
+                await loadContractData();
+            }
+        }
+
+        // Refresh with connected wallet
+        async function refreshWithConnectedWallet() {
+            try {
+                const [totalSupply, maxSupply, publicPrice, publicOpen] = await Promise.all([
+                    contract.totalSupply(),
+                    contract.MAX_SUPPLY(),
+                    contract.publicMintPrice(),
+                    contract.publicMintOpen()
+                ]);
+
+                document.getElementById('totalSupply').textContent = totalSupply.toString();
+                document.getElementById('maxSupply').textContent = maxSupply.toString();
+                document.getElementById('remainingSupply').textContent = (maxSupply - totalSupply).toString();
+                document.getElementById('publicPrice').textContent = ethers.utils.formatEther(publicPrice);
+
+                const publicPhase = document.getElementById('publicPhase');
+                const publicBadge = document.getElementById('publicBadge');
+                if (publicPhase && publicBadge) {
+                    publicPhase.className = 'phase ' + (publicOpen ? 'live' : 'inactive');
+                    publicBadge.innerHTML = publicOpen ? '<span class="phase-badge live">LIVE</span>' : '<span class="phase-badge closed">CLOSED</span>';
+                }
+
+                // Update network name to show which provider we're using
+                const networkName = document.getElementById('networkName');
+                if (networkName) {
+                    networkName.textContent = `Ethereum Mainnet `;
+                }
+
+            } catch (error) {
+                console.error('Failed to refresh with connected wallet:', error);
+                // Fall back to public provider if connected wallet fails
+                console.log('Connected wallet failed, falling back to public provider...');
+                await loadContractData();
+            }
+        }
+
+        // Mint function
+        async function mint() {
+            if (!contract || !signer) {
+                showError('mintResult', 'Please connect your wallet first');
+                return;
+            }
+
+            try {
+                // Check if still connected to correct network
+                const network = await provider.getNetwork();
+                if (network.chainId !== 1) {
+                    showError('mintResult', 'Please switch to Ethereum Mainnet. Current network: ' + network.name + ' (Chain ID: ' + network.chainId + ')');
+                    return;
+                }
+
+                const amount = parseInt(document.getElementById('publicAmount').value);
+                
+                if (isNaN(amount) || amount < 1 || amount > 10) {
+                    showError('mintResult', 'Invalid amount. Must be 1-10 tokens.');
+                    return;
+                }
+
+                showLoading('mintResult', 'Checking contract state...');
+
+                // Check if contract is paused
+                const paused = await contract.paused();
+                if (paused) {
+                    showError('mintResult', 'Contract is paused. Minting is temporarily disabled.');
+                    return;
+                }
+
+                // Check if public minting is open
+                const publicOpen = await contract.publicMintOpen();
+                if (!publicOpen) {
+                    showError('mintResult', 'Public minting is not open yet. Please wait for the public phase to begin.');
+                    return;
+                }
+
+                // Get price and calculate value
+                const publicPrice = await contract.publicMintPrice();
+                const value = publicPrice.mul(amount);
+
+                // Check user's balance
+                const balance = await signer.getBalance();
+                if (balance.lt(value)) {
+                    showError('mintResult', 'Insufficient ETH balance. Please make sure you have enough ETH to cover the mint cost plus gas fees.');
+                    return;
+                }
+
+                // Check if user has already minted maximum allowed
+                const userMinted = await contract.minted(userAddress);
+                const maxPerWallet = await contract.MAX_PER_WALLET();
+                if (userMinted.add(amount).gt(maxPerWallet)) {
+                    showError('mintResult', `You can only mint ${maxPerWallet.sub(userMinted)} more tokens. You have already minted ${userMinted} tokens.`);
+                    return;
+                }
+
+                // Check if supply limit would be exceeded
+                const totalSupply = await contract.totalSupply();
+                const maxSupply = await contract.MAX_SUPPLY();
+                if (totalSupply.add(amount).gt(maxSupply)) {
+                    showError('mintResult', 'Minting would exceed the maximum supply limit.');
+                    return;
+                }
+
+                showLoading('mintResult', 'Estimating gas...');
+
+                // Try to estimate gas first
+                let gasLimit;
+                try {
+                    const estimatedGas = await contract.estimateGas.mint(amount, { value });
+                    // Add smaller buffer - 10% instead of 20%
+                    gasLimit = estimatedGas.mul(110).div(100);
+                    console.log(`Gas estimated: ${estimatedGas.toString()}, Using: ${gasLimit.toString()}`);
+                } catch (gasError) {
+                    console.log('Gas estimation failed, using default:', gasError.message);
+                    // Use more reasonable default based on amount
+                    const gasLimits = {
+                        1: 200000,   // 1 token
+                        2: 250000,   // 2 tokens
+                        3: 300000,   // 3 tokens
+                        4: 350000,   // 4 tokens
+                        5: 400000,   // 5 tokens
+                        6: 450000,   // 6 tokens
+                        7: 500000,   // 7 tokens
+                        8: 550000,   // 8 tokens
+                        9: 600000,   // 9 tokens
+                        10: 650000   // 10 tokens
+                    };
+                    gasLimit = gasLimits[amount] || 500000;
+                    console.log(`Using default gas limit: ${gasLimit}`);
+                }
+
+                showLoading('mintResult', 'Minting...');
+
+                // Send transaction - let wallet handle gas if estimation failed
+                const txOptions = {
+                    value: value
+                };
+                
+                // Only add gas limit if we successfully estimated it
+                if (gasLimit && gasLimit > 0) {
+                    txOptions.gasLimit = gasLimit;
+                }
+                
+                const tx = await contract.mint(amount, txOptions);
+                
+                showLoading('mintResult', 'Waiting for confirmation...');
+                
+                const receipt = await tx.wait();
+                
+                if (receipt.status === 1) {
+                    showSuccess('mintResult', `✅ Mint successful!\nTransaction: ${receipt.transactionHash}`);
+                    await refreshData();
+                } else {
+                    showError('mintResult', 'Transaction failed on blockchain');
+                }
+
+            } catch (error) {
+                let errorMessage = error.message;
+                if (error.code === 'ACTION_REJECTED') {
+                    errorMessage = 'Transaction was cancelled by user.';
+                } else if (error.code === 'INSUFFICIENT_FUNDS') {
+                    errorMessage = 'Insufficient ETH balance. Please make sure you have enough ETH to cover the mint cost plus gas fees.';
+                } else if (error.code === 'UNPREDICTABLE_GAS_LIMIT') {
+                    errorMessage = 'Gas estimation failed. The transaction may fail. Please try again or check contract state.';
+                } else if (error.message.includes('execution reverted')) {
+                    errorMessage = 'Transaction reverted. This usually means the contract rejected the transaction. Please check if minting is open and you meet all requirements.';
+                }
+                
+                showError('mintResult', 'Mint failed: ' + errorMessage);
+            }
+        }
+
+        // UI helper functions
+        function showLoading(elementId, message) {
+            const el = document.getElementById(elementId);
+            if (el) {
+                el.innerHTML = `<div class="status-info"><span class="loading"></span> ${message}</div>`;
+            }
+        }
+
+        function showSuccess(elementId, message) {
+            const el = document.getElementById(elementId);
+            if (el) {
+                el.innerHTML = `<div class="status-success">${message}</div>`;
+            }
+        }
+
+        function showError(elementId, message) {
+            const el = document.getElementById(elementId);
+            if (el) {
+                el.innerHTML = `<div class="status-error">${message}</div>`;
+            }
+        }
+
+        function showWalletError(message) {
+            const errorDiv = document.getElementById('walletError');
+            if (errorDiv) {
+                errorDiv.textContent = message;
+                errorDiv.style.display = 'block';
+            }
+        }
+
+        function hideWalletError() {
+            const errorDiv = document.getElementById('walletError');
+            if (errorDiv) {
+                errorDiv.style.display = 'none';
+            }
+        }
+
+        function showWalletInfo(message) {
+            const errorDiv = document.getElementById('walletError');
+            if (errorDiv) {
+                errorDiv.className = 'status-info';
+                errorDiv.textContent = message;
+                errorDiv.style.display = 'block';
+            }
+        }
     </script>
+</body>
+</html> 
 </body>
 </html> 
