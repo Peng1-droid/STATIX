@@ -1,0 +1,128 @@
+# Statix NFT Allowlist Testing - Quick Commands Reference
+
+## 🚀 DEPLOYMENT PHASE
+
+# 1. Prepare traits
+npx hardhat run scripts/prepareAllTraits.js
+
+# 2. Deploy contract
+npx hardhat run scripts/deploy.js --network sepolia
+
+# 3. Upload traits (run these in order)
+npx hardhat run scripts/uploadRegularTraits.js --network sepolia
+npx hardhat run scripts/uploadAllOneOfOnesSSTORE2.js --network sepolia
+npx hardhat run scripts/uploadGhosts.js --network sepolia
+
+## 🔐 ALLOWLIST SETUP
+
+# 4. Edit allowlist.txt with your test wallet addresses
+# (one address per line, no commas, no quotes)
+
+# 5. Generate Merkle tree
+npx hardhat run scripts/generateAllowlist.js
+
+# 6. Setup allowlist on contract
+npx hardhat run scripts/setupAllowlist.js setup --network sepolia
+
+## 🌐 FRONTEND SETUP
+
+# 7. Copy proofs to frontend
+cp output/allowlistProofs.json frontend/
+
+# 8. Edit frontend/app.js - update CONTRACT_ADDRESS
+
+# 9. Test locally (optional)
+cd frontend
+python -m http.server 8000
+# or
+npx serve .
+
+## 🧪 TESTING COMMANDS
+
+# Test allowlist minting (Wallet 1 & 2)
+# - Connect wallets to frontend
+# - Should show "✅ Allowlisted"
+# - Can mint 2 NFTs at 0.01 ETH each
+
+# Test non-allowlist wallet (Wallet 3)
+# - Connect wallet to frontend
+# - Should show "❌ Not Allowlisted"
+# - Cannot mint during allowlist phase
+
+# Open public minting
+npx hardhat run scripts/setupAllowlist.js public --network sepolia
+
+# Test public minting (Wallet 3)
+# - Should be able to mint at 0.015 ETH
+
+# Open both phases
+npx hardhat run scripts/setupAllowlist.js both --network sepolia
+
+# Close all minting
+npx hardhat run scripts/setupAllowlist.js close --network sepolia
+
+## 🔍 VERIFICATION COMMANDS
+
+# Check contract state
+npx hardhat run scripts/checkContractState.js --network sepolia
+
+# Check allowlist status (console)
+npx hardhat console --network sepolia
+> const contract = await ethers.getContractAt("Statix", "CONTRACT_ADDRESS")
+> await contract.allowlistMintOpen()
+> await contract.publicMintOpen()
+> await contract.allowlistMintPrice()
+> await contract.publicMintPrice()
+
+# Test specific address
+npx hardhat console --network sepolia
+> const { getProofForAddress } = require('./scripts/generateAllowlist.js')
+> const proof = await getProofForAddress("WALLET_ADDRESS")
+> console.log(proof)
+
+## 🌐 WEBSITE DEPLOYMENT
+
+# Files to upload to server:
+frontend/
+├── index.html
+├── app.js
+├── allowlistProofs.json
+└── security-headers.htaccess (optional)
+
+# Server requirements:
+- HTTPS enabled
+- JSON MIME types
+- CORS headers (if needed)
+
+## 📋 TESTING CHECKLIST
+
+□ Contract deployed
+□ All traits uploaded
+□ Allowlist generated and set
+□ Frontend configured
+□ Allowlist proofs uploaded
+□ Wallet 1 can mint 2 NFTs at allowlist price
+□ Wallet 2 can mint 2 NFTs at allowlist price
+□ Wallet 3 cannot mint during allowlist phase
+□ Public mint opens correctly
+□ Wallet 3 can mint at public price
+□ Both phases work simultaneously
+□ Phase transitions work correctly
+□ Frontend shows correct status and pricing
+
+## 🚨 TROUBLESHOOTING
+
+# Regenerate allowlist
+npx hardhat run scripts/generateAllowlist.js
+npx hardhat run scripts/setupAllowlist.js setup --network sepolia
+
+# Check phases
+npx hardhat console --network sepolia
+> await contract.allowlistMintOpen()
+> await contract.publicMintOpen()
+
+# Common issues:
+- "Not on allowlist": Check allowlist.txt and regenerate
+- "Minting not open": Check current phases
+- Frontend not loading: Check allowlistProofs.json file
+- Contract not responding: Check network and address 

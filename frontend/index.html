@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statix NFT Mint</title>
+    <script src="https://cdn.ethers.io/lib/ethers-5.7.2.umd.min.js"></script>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .mint-controls {
+            margin-bottom: 30px;
+        }
+        
+        .amount-selector {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .amount-display {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            min-width: 50px;
+        }
+        
+        .price {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        
+        .connect-btn {
+            background: #28a745;
+            padding: 15px 30px;
+            font-size: 16px;
+        }
+        
+        .mint-btn {
+            background: #dc3545;
+            padding: 15px 40px;
+            font-size: 18px;
+            width: 100%;
+        }
+        
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        .allowlist-status {
+            font-weight: bold;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .allowlist-status.allowlisted {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .allowlist-status.not-allowlisted {
+            background: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Statix NFT</h1>
+        <p class="subtitle">Fully on-chain generative art collection</p>
+        
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-number" id="minted">0</div>
+                <div class="stat-label">Minted</div>
+            </div>
+            <div class="stat">
+                <div class="stat-number" id="remaining">1513</div>
+                <div class="stat-label">Remaining</div>
+            </div>
+        </div>
+        
+        <div id="connect-section">
+            <button class="connect-btn" onclick="connectWallet()">Connect Wallet</button>
+            <button class="security-btn" onclick="showContractInfo()" style="background: #6c757d; margin-top: 10px; font-size: 14px;">🔒 Show Contract Info</button>
+        </div>
+        
+        <div id="wallet-info" style="display: none;">
+            <p>Connected: <span id="userAddress"></span></p>
+            <p>Allowlist Status: <span id="allowlistStatus" class="allowlist-status"></span></p>
+            <button onclick="disconnectWallet()" class="disconnect-btn" style="background: #dc3545; margin-top: 10px;">Disconnect</button>
+        </div>
+        
+        <div id="mint-section" style="display: none;">
+            <div class="mint-controls">
+                <div class="amount-selector">
+                    <button onclick="decreaseAmount()">-</button>
+                    <div class="amount-display" id="amount">1</div>
+                    <button onclick="increaseAmount()">+</button>
+                </div>
+                <div class="price">Price: <span id="total-price">0.015</span> ETH</div>
+            </div>
+            
+            <button class="mint-btn" id="mintButton" onclick="mint()">Mint Now</button>
+        </div>
+        
+        <div id="status"></div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html> 

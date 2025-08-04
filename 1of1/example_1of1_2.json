@@ -1,0 +1,15 @@
+{
+  "name": "Example 1/1 #2",
+  "description": "This is an example 1/1 trait file. Replace with your actual 1/1 artwork metadata.",
+  "image": "example_1of1_2.png",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "1/1"
+    },
+    {
+      "trait_type": "Artist",
+      "value": "Your Name"
+    }
+  ]
+} 

@@ -1,0 +1,15 @@
+{
+  "name": "Example Ghost #2",
+  "description": "This is an example ghost trait file. Replace with your actual ghost artwork metadata.",
+  "image": "example_ghost_2.png",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Ghost"
+    },
+    {
+      "trait_type": "Artist",
+      "value": "Your Name"
+    }
+  ]
+} 

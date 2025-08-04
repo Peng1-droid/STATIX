@@ -1,0 +1,16 @@
+{
+  "name": "statix-mint-frontend",
+  "version": "1.0.0",
+  "description": "Statix NFT Minting Frontend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["nft", "minting", "ethereum", "statix"],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.0.0"
+  }
+} 

@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎨 Statix NFT - Mint</title>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #0f0f0f 0%, #1a1a1a 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 40px 0;
+            background: rgba(0, 255, 136, 0.1);
+            border-radius: 20px;
+            border: 2px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #00ff88, #00cc6a);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            color: #cccccc;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: rgba(26, 26, 26, 0.8);
+            border: 1px solid #333;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: #00ff88;
+        }
+
+        .stat-card h3 {
+            color: #00ff88;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-card .label {
+            color: #999;
+            font-size: 0.9rem;
+        }
+
+        .mint-section {
+            background: rgba(26, 26, 26, 0.9);
+            border: 2px solid #333;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+        }
+
+        .mint-section h2 {
+            color: #00ff88;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+            text-align: center;
+        }
+
+        .mint-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .amount-input {
+            background: #333;
+            color: #fff;
+            border: 2px solid #555;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            width: 120px;
+            text-align: center;
+        }
+
+        .amount-input:focus {
+            outline: none;
+            border-color: #00ff88;
+        }
+
+        .mint-button {
+            background: linear-gradient(45deg, #00ff88, #00cc6a);
+            color: #000;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 150px;
+        }
+
+        .mint-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 255, 136, 0.3);
+        }
+
+        .mint-button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .wallet-section {
+            background: rgba(26, 26, 26, 0.9);
+            border: 2px solid #333;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .wallet-button {
+            background: linear-gradient(45deg, #ff6b35, #f7931e);
+            color: #fff;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .wallet-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 107, 53, 0.3);
+        }
+
+        .wallet-info {
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(0, 255, 136, 0.1);
+            border-radius: 10px;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .wallet-address {
+            font-family: monospace;
+            background: #000;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            word-break: break-all;
+        }
+
+        .wallet-network {
+            color: #00ff88;
+            font-size: 0.9rem;
+            margin: 5px 0;
+        }
+
+        #walletButtons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .wallet-button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .status-message {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .status-success {
+            background: rgba(0, 255, 136, 0.2);
+            border: 1px solid #00ff88;
+            color: #00ff88;
+        }
+
+        .status-error {
+            background: rgba(255, 68, 68, 0.2);
+            border: 1px solid #ff4444;
+            color: #ff4444;
+        }
+
+        .status-info {
+            background: rgba(68, 136, 255, 0.2);
+            border: 1px solid #4488ff;
+            color: #4488ff;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #00ff88;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .phase-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .phase {
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .phase.active {
+            background: #00ff88;
+            color: #000;
+        }
+
+        .phase.inactive {
+            background: #333;
+            color: #666;
+        }
+
+        .proof-status {
+            background: rgba(26, 26, 26, 0.9);
+            border: 1px solid #333;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: #999;
+            font-size: 0.9rem;
+        }
+
+        .phase.live {
+            background: #00ff88 !important;
+            color: #000 !important;
+            border: 2px solid #00ff88;
+            position: relative;
+        }
+        
+        .phase.inactive {
+            background: #333 !important;
+            color: #666 !important;
+            border: 2px solid #333;
+            position: relative;
+        }
+        
+        .phase-badge {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background: #ff4444;
+            color: #fff;
+            font-size: 0.8rem;
+            padding: 2px 8px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+        
+        .phase-badge.live {
+            background: #00ff88;
+            color: #000;
+        }
+        
+        .phase-badge.closed {
+            background: #ff4444;
+            color: #fff;
+        }
+        .stat-card .loading {
+            color: #00ff88;
+            font-size: 1.2rem;
+        }
+        .stat-card .error {
+            color: #ff4444;
+            font-size: 1.1rem;
+        }
+
+        .mint-limits-section {
+            background: rgba(26, 26, 26, 0.9);
+            border: 2px solid #333;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+        }
+
+        .mint-limits-section h2 {
+            color: #00ff88;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+            text-align: center;
+        }
+
+        .limits-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .limit-card {
+            background: rgba(26, 26, 26, 0.8);
+            border: 1px solid #333;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .limit-card:hover {
+            transform: translateY(-5px);
+            border-color: #00ff88;
+        }
+
+        .limit-card h3 {
+            color: #00ff88;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .limit-card .limit-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .limit-card .limit-description {
+            color: #999;
+            font-size: 0.9rem;
+        }
+
+        .limit-card .limit-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .mint-controls {
+                flex-direction: column;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .wallet-button {
+                padding: 20px 30px;
+                font-size: 1.1rem;
+                margin: 10px 0;
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .amount-input {
+                width: 100%;
+                max-width: 200px;
+                margin: 10px 0;
+            }
+            
+            .mint-button {
+                width: 100%;
+                max-width: 200px;
+                margin: 10px 0;
+            }
+            
+            .container {
+                padding: 10px;
+            }
+            
+            .header {
+                padding: 20px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+          <img
+            src="data:image/png;base64,"
+            alt="Statix Banner"
+            style="width:100%;max-width:1000px;border-radius:20px;margin:0 auto;display:block;"
+          />
+        </div>
+
+        <div class="phase-indicator">
+            <div class="phase" id="allowlistPhase">Allowlist <span id="allowlistBadge"></span></div>
+            <div class="phase" id="publicPhase">Public <span id="publicBadge"></span></div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Total Supply</h3>
+                <div class="value" id="totalSupply">Loading...</div>
+                <div class="label">/ <span id="maxSupply">1,513</span></div>
+                <div class="label">Remaining: <span id="remainingSupply">-</span></div>
+                <div class="error" id="supplyError" style="display:none;"></div>
+            </div>
+            <div class="stat-card">
+                <h3>Allowlist Price</h3>
+                <div class="value" id="allowlistPrice">-</div>
+                <div class="label">ETH</div>
+            </div>
+            <div class="stat-card">
+                <h3>Public Price</h3>
+                <div class="value" id="publicPrice">-</div>
+                <div class="label">ETH</div>
+            </div>
+            <div class="stat-card">
+                <h3>Network</h3>
+                <div class="value" id="networkName">-</div>
+                <div class="label">Chain</div>
+            </div>
+        </div>
+
+        <div class="mint-limits-section">
+            <h2>📋 Mint Limits & Rules</h2>
+            <div class="limits-grid">
+                <div class="limit-card allowlist-limit">
+                    <div class="limit-icon">🎫</div>
+                    <h3>Allowlist Mint</h3>
+                    <div class="limit-value">Max 2 per wallet</div>
+                    <div class="limit-description">Exclusive early access for allowlist members</div>
+                </div>
+                <div class="limit-card public-limit">
+                    <div class="limit-icon">🌐</div>
+                    <h3>Public Mint</h3>
+                    <div class="limit-value">Max 10 per transaction</div>
+                    <div class="limit-description">Open to everyone after allowlist</div>
+                </div>
+                <div class="limit-card total-limit">
+                    <div class="limit-icon">💎</div>
+                    <h3>Total Per Wallet</h3>
+                    <div class="limit-value">Max 20 total</div>
+                    <div class="limit-description">Combined limit across all phases</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="wallet-section" id="walletSection">
+            <h2>🔌 Connect Wallet</h2>
+            <div id="walletButtons">
+                <button class="wallet-button" onclick="connectMetaMask()" id="metamaskButton">
+                    🦊 MetaMask
+                </button>
+                <button class="wallet-button" onclick="connectWalletConnect()" id="walletconnectButton">
+                    🔗 WalletConnect
+                </button>
+                <button class="wallet-button" onclick="connectCoinbase()" id="coinbaseButton">
+                    🪙 Coinbase Wallet
+                </button>
+            </div>
+            <div id="walletInfo" style="display: none;">
+                <div class="wallet-info">
+                    <h3>✅ Connected</h3>
+                    <div class="wallet-address" id="walletAddress">-</div>
+                    <div class="wallet-network" id="walletNetwork">-</div>
+                    <button class="mint-button" onclick="disconnectWallet()" style="background: #ff4444; color: white;">
+                        Disconnect
+                    </button>
+                </div>
+            </div>
+            <div id="walletError" class="status-error" style="display: none;"></div>
+        </div>
+
+        <div class="mint-section" id="allowlistSection" style="display: none;">
+            <h2>🎫 Allowlist Minting</h2>
+            <div class="proof-status" id="proofStatus">
+                <strong>Proof Status:</strong> <span id="proofStatusText">Checking...</span>
+            </div>
+            <div class="mint-controls">
+                <input type="number" class="amount-input" id="allowlistAmount" value="1" min="1" max="2" placeholder="Amount">
+                <button class="mint-button" onclick="allowlistMint()" id="allowlistMintBtn">
+                    Mint (Allowlist)
+                </button>
+            </div>
+            <div id="allowlistResult"></div>
+        </div>
+
+        <div class="mint-section" id="publicSection" style="display: none;">
+            <h2>🌐 Public Minting</h2>
+            <div class="mint-controls">
+                <input type="number" class="amount-input" id="publicAmount" value="1" min="1" max="10" placeholder="Amount">
+                <button class="mint-button" onclick="publicMint()" id="publicMintBtn">
+                    Mint (Public)
+                </button>
+            </div>
+            <div id="publicResult"></div>
+        </div>
+
+        <div class="footer">
+            <p>Statix NFT - Fully On-Chain Generative Art</p>
+            <p>Contract: <span id="contractAddress">YOUR_CONTRACT_ADDRESS</span></p>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const CONTRACT_ADDRESS = 'YOUR_CONTRACT_ADDRESS'; // Replace with your deployed contract address
+        
+
+        
+        // IPFS configuration for allowlist
+        const ALLOWLIST_CID = 'YOUR_ALLOWLIST_CID'; // Replace with your IPFS CID
+const PROOFS_CID = 'YOUR_PROOFS_CID'; // Replace with your IPFS CID
+        const IPFS_GATEWAY = 'YOUR_IPFS_GATEWAY'; // Replace with your preferred IPFS gateway
+        
+        // Local fallback paths
+        const LOCAL_ALLOWLIST_PATH = './allowlist.json';
+        const LOCAL_PROOFS_PATH = './allowlistProofs.json';
+        
+        // Utility to get query param
+        function getParam(name) {
+            const url = new URL(window.location.href);
+            return url.searchParams.get(name);
+        }
+        
+        const CONTRACT_ABI = [{"inputs":[{"internalType":"string","name":"name","type":"string"},{"internalType":"string","name":"symbol","type":"string"}],"stateMutability":"nonpayable","type":"constructor"},{"inputs":[],"name":"ApprovalCallerNotOwnerNorApproved","type":"error"},{"inputs":[],"name":"ApprovalQueryForNonexistentToken","type":"error"},{"inputs":[],"name":"BalanceQueryForZeroAddress","type":"error"},{"inputs":[{"internalType":"uint256","name":"_size","type":"uint256"},{"internalType":"uint256","name":"_start","type":"uint256"},{"internalType":"uint256","name":"_end","type":"uint256"}],"name":"InvalidCodeAtRange","type":"error"},{"inputs":[],"name":"MintERC2309QuantityExceedsLimit","type":"error"},{"inputs":[],"name":"MintToZeroAddress","type":"error"},{"inputs":[],"name":"MintZeroQuantity","type":"error"},{"inputs":[],"name":"NotCompatibleWithSpotMints","type":"error"},{"inputs":[],"name":"OwnerQueryForNonexistentToken","type":"error"},{"inputs":[],"name":"OwnershipNotInitializedForExtraData","type":"error"},{"inputs":[],"name":"SequentialMintExceedsLimit","type":"error"},{"inputs":[],"name":"SequentialUpToTooSmall","type":"error"},{"inputs":[],"name":"SpotMintTokenIdTooSmall","type":"error"},{"inputs":[],"name":"TokenAlreadyExists","type":"error"},{"inputs":[],"name":"TokenIdsNotStrictlyAscending","type":"error"},{"inputs":[],"name":"TransferCallerNotOwnerNorApproved","type":"error"},{"inputs":[],"name":"TransferFromIncorrectOwner","type":"error"},{"inputs":[],"name":"TransferToNonERC721ReceiverImplementer","type":"error"},{"inputs":[],"name":"TransferToZeroAddress","type":"error"},{"inputs":[],"name":"URIQueryForNonexistentToken","type":"error"},{"inputs":[],"name":"WriteError","type":"error"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"bytes32","name":"merkleRoot","type":"bytes32"}],"name":"AllowlistMerkleRootSet","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"owner","type":"address"},{"indexed":true,"internalType":"address","name":"approved","type":"address"},{"indexed":true,"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"Approval","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"owner","type":"address"},{"indexed":true,"internalType":"address","name":"operator","type":"address"},{"indexed":false,"internalType":"bool","name":"approved","type":"bool"}],"name":"ApprovalForAll","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"address","name":"pointer","type":"address"}],"name":"ChunkStored","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint256","name":"fromTokenId","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"toTokenId","type":"uint256"},{"indexed":true,"internalType":"address","name":"from","type":"address"},{"indexed":true,"internalType":"address","name":"to","type":"address"}],"name":"ConsecutiveTransfer","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"to","type":"address"},{"indexed":true,"internalType":"uint256","name":"tokenId","type":"uint256"},{"indexed":true,"internalType":"uint256","name":"oneOfOneIndex","type":"uint256"}],"name":"GhostMinted","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"bool","name":"allowlistOpen","type":"bool"},{"indexed":false,"internalType":"bool","name":"publicOpen","type":"bool"}],"name":"MintPhasesUpdated","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"uint256","name":"allowlistPrice","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"publicPrice","type":"uint256"}],"name":"MintPricesUpdated","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"to","type":"address"},{"indexed":true,"internalType":"uint256","name":"tokenId","type":"uint256"},{"indexed":true,"internalType":"uint256","name":"oneOfOneIndex","type":"uint256"}],"name":"OneOfOneMinted","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"uint256","name":"totalPositions","type":"uint256"}],"name":"OneOfOneShuffleInitialized","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"previousOwner","type":"address"},{"indexed":true,"internalType":"address","name":"newOwner","type":"address"}],"name":"OwnershipTransferred","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"address","name":"account","type":"address"}],"name":"Paused","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"to","type":"address"},{"indexed":true,"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"TokenMinted","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint8","name":"layer","type":"uint8"},{"indexed":true,"internalType":"uint256","name":"index","type":"uint256"},{"indexed":false,"internalType":"string","name":"name","type":"string"},{"indexed":false,"internalType":"string","name":"reason","type":"string"}],"name":"TraitAddFailed","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint8","name":"layer","type":"uint8"},{"indexed":true,"internalType":"uint256","name":"index","type":"uint256"},{"indexed":false,"internalType":"string","name":"name","type":"string"}],"name":"TraitAdded","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint8","name":"layer","type":"uint8"},{"indexed":false,"internalType":"uint256","name":"count","type":"uint256"}],"name":"TraitsAdded","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"from","type":"address"},{"indexed":true,"internalType":"address","name":"to","type":"address"},{"indexed":true,"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"Transfer","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"address","name":"account","type":"address"}],"name":"Unpaused","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"uint256","name":"amount","type":"uint256"}],"name":"WithdrawalSuccessful","type":"event"},{"inputs":[],"name":"MAX_ALLOWLIST_MINTS","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"MAX_PER_WALLET","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"MAX_SUPPLY","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint8","name":"layer","type":"uint8"},{"internalType":"uint256","name":"index","type":"uint256"},{"components":[{"internalType":"string","name":"name","type":"string"},{"internalType":"bytes","name":"image","type":"bytes"}],"internalType":"struct Payload","name":"payload","type":"tuple"},{"internalType":"uint16","name":"rarity","type":"uint16"}],"name":"_addSingleTrait","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"uint8","name":"oneOfOneIndex","type":"uint8"},{"internalType":"string[]","name":"names","type":"string[]"},{"internalType":"bytes[]","name":"imageBytes","type":"bytes[]"},{"internalType":"bool[]","name":"isSvg","type":"bool[]"},{"internalType":"string[]","name":"svgContents","type":"string[]"}],"name":"addGhostTraitsWithBytes","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address[]","name":"chunkPointers","type":"address[]"},{"internalType":"string","name":"name","type":"string"}],"name":"addOneOfOneTraitSSTORE2","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"uint8","name":"layer","type":"uint8"},{"components":[{"internalType":"string","name":"name","type":"string"},{"internalType":"bytes","name":"image","type":"bytes"}],"internalType":"struct Payload[]","name":"payload","type":"tuple[]"},{"internalType":"uint16[]","name":"traitRarities","type":"uint16[]"}],"name":"addTraits","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[],"name":"allowlistMerkleRoot","outputs":[{"internalType":"bytes32","name":"","type":"bytes32"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint8","name":"amount","type":"uint8"},{"internalType":"bytes32[]","name":"merkleProof","type":"bytes32[]"}],"name":"allowlistMint","outputs":[],"stateMutability":"payable","type":"function"},{"inputs":[],"name":"allowlistMintOpen","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"allowlistMintPrice","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"allowlistMinted","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"approve","outputs":[],"stateMutability":"payable","type":"function"},{"inputs":[{"internalType":"address","name":"owner","type":"address"}],"name":"balanceOf","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"getApproved","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"getOneOfOneCount","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"initializeOneOfOneShuffle","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address","name":"owner","type":"address"},{"internalType":"address","name":"operator","type":"address"}],"name":"isApprovedForAll","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint8","name":"amount","type":"uint8"}],"name":"mint","outputs":[],"stateMutability":"payable","type":"function"},{"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"minted","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"name","outputs":[{"internalType":"string","name":"","type":"string"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"owner","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"ownerOf","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"pause","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[],"name":"paused","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"publicMintOpen","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"publicMintPrice","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"renounceOwnership","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address","name":"from","type":"address"},{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"safeTransferFrom","outputs":[],"stateMutability":"payable","type":"function"},{"inputs":[{"internalType":"address","name":"from","type":"address"},{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"tokenId","type":"uint256"},{"internalType":"bytes","name":"_data","type":"bytes"}],"name":"safeTransferFrom","outputs":[],"stateMutability":"payable","type":"function"},{"inputs":[{"internalType":"bytes32","name":"_merkleRoot","type":"bytes32"}],"name":"setAllowlistMerkleRoot","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address","name":"operator","type":"address"},{"internalType":"bool","name":"approved","type":"bool"}],"name":"setApprovalForAll","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"bool","name":"_allowlistOpen","type":"bool"},{"internalType":"bool","name":"_publicOpen","type":"bool"}],"name":"setMintPhases","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"uint256","name":"_allowlistPrice","type":"uint256"},{"internalType":"uint256","name":"_publicPrice","type":"uint256"}],"name":"setMintPrices","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"bytes","name":"data","type":"bytes"}],"name":"storeChunk","outputs":[{"internalType":"address","name":"pointer","type":"address"}],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"bytes4","name":"interfaceId","type":"bytes4"}],"name":"supportsInterface","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"symbol","outputs":[{"internalType":"string","name":"","type":"string"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"tokenURI","outputs":[{"internalType":"string","name":"","type":"string"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"totalSupply","outputs":[{"internalType":"uint256","name":"result","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"from","type":"address"},{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"transferFrom","outputs":[],"stateMutability":"payable","type":"function"},{"inputs":[{"internalType":"address","name":"newOwner","type":"address"}],"name":"transferOwnership","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[],"name":"unpause","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[],"name":"withdraw","outputs":[],"stateMutability":"nonpayable","type":"function"}];
+
+        let provider, signer, contract;
+        let allowlistData = null;
+        let userAddress = null;
+        let currentWallet = null;
+
+        // Check wallet availability
+        function checkWalletAvailability() {
+            // More flexible wallet detection for mobile and desktop
+            const hasEthereum = typeof window.ethereum !== 'undefined';
+            
+            // Check for various wallet types
+            const hasMetaMask = hasEthereum && (
+                window.ethereum.isMetaMask || 
+                window.ethereum.providers?.some(p => p.isMetaMask) ||
+                window.ethereum.isMetaMask === true
+            );
+            
+            const hasCoinbase = hasEthereum && (
+                window.ethereum.isCoinbaseWallet || 
+                window.ethereum.providers?.some(p => p.isCoinbaseWallet) ||
+                window.ethereum.isCoinbaseWallet === true
+            );
+            
+            // Check for mobile wallets
+            const hasMobileWallet = hasEthereum && (
+                window.ethereum.isTrust || 
+                window.ethereum.isTokenPocket ||
+                window.ethereum.isImToken ||
+                window.ethereum.isDapper ||
+                window.ethereum.isStatus ||
+                window.ethereum.isTally ||
+                window.ethereum.isFrame ||
+                window.ethereum.isPhantom ||
+                window.ethereum.isBraveWallet
+            );
+            
+            const hasAnyWallet = hasEthereum;
+            
+            // Enable buttons based on what's available
+            document.getElementById('metamaskButton').disabled = !hasMetaMask;
+            document.getElementById('coinbaseButton').disabled = !hasCoinbase;
+            document.getElementById('walletconnectButton').disabled = !hasAnyWallet;
+            
+            // Show error only if no wallet at all is detected
+            if (!hasAnyWallet) {
+                showWalletError('No compatible wallet found. Please install MetaMask, Coinbase Wallet, or another Ethereum wallet.');
+            } else {
+                hideWalletError();
+            }
+        }
+
+        // MetaMask connection
+        async function connectMetaMask() {
+            try {
+                if (typeof window.ethereum === 'undefined') {
+                    throw new Error('MetaMask is not installed. Please install MetaMask extension or mobile app.');
+                }
+
+                // Try to find MetaMask provider - more flexible for mobile
+                let provider = window.ethereum;
+                
+                // Handle multiple providers (desktop)
+                if (window.ethereum.providers && window.ethereum.providers.length > 0) {
+                    const metamaskProvider = window.ethereum.providers.find(p => p.isMetaMask);
+                    if (metamaskProvider) {
+                        provider = metamaskProvider;
+                    }
+                }
+                
+                // For mobile, window.ethereum might be MetaMask directly
+                if (!provider.isMetaMask && !provider.isMetaMask === true) {
+                    // Try to detect if it's a mobile wallet that supports Ethereum
+                    if (provider.request) {
+                        // Assume it's a compatible wallet
+                        await connectEthereumWallet('Mobile Wallet', provider);
+                        return;
+                    }
+                    throw new Error('MetaMask not found. Please make sure MetaMask is installed and unlocked.');
+                }
+
+                await connectEthereumWallet('MetaMask', provider);
+            } catch (error) {
+                showWalletError('MetaMask connection failed: ' + error.message);
+            }
+        }
+
+        // Coinbase Wallet connection
+        async function connectCoinbase() {
+            try {
+                if (typeof window.ethereum === 'undefined') {
+                    throw new Error('Coinbase Wallet is not installed. Please install Coinbase Wallet extension.');
+                }
+
+                // Try to find Coinbase provider
+                let provider = window.ethereum;
+                if (window.ethereum.providers) {
+                    provider = window.ethereum.providers.find(p => p.isCoinbaseWallet);
+                }
+                
+                if (!provider || !provider.isCoinbaseWallet) {
+                    throw new Error('Coinbase Wallet not found. Please make sure Coinbase Wallet is installed and unlocked.');
+                }
+
+                await connectEthereumWallet('Coinbase', provider);
+            } catch (error) {
+                showWalletError('Coinbase Wallet connection failed: ' + error.message);
+            }
+        }
+
+        // Generic wallet connection (for any Ethereum wallet)
+        async function connectGenericWallet() {
+            try {
+                if (typeof window.ethereum === 'undefined') {
+                    throw new Error('No Ethereum wallet detected. Please install a compatible wallet.');
+                }
+
+                // For mobile, try to detect the wallet type
+                let walletName = 'Generic Wallet';
+                if (window.ethereum.isTrust) walletName = 'Trust Wallet';
+                else if (window.ethereum.isTokenPocket) walletName = 'TokenPocket';
+                else if (window.ethereum.isImToken) walletName = 'imToken';
+                else if (window.ethereum.isDapper) walletName = 'Dapper';
+                else if (window.ethereum.isStatus) walletName = 'Status';
+                else if (window.ethereum.isTally) walletName = 'Tally';
+                else if (window.ethereum.isFrame) walletName = 'Frame';
+                else if (window.ethereum.isPhantom) walletName = 'Phantom';
+                else if (window.ethereum.isBraveWallet) walletName = 'Brave Wallet';
+
+                await connectEthereumWallet(walletName, window.ethereum);
+            } catch (error) {
+                showWalletError('Wallet connection failed: ' + error.message);
+            }
+        }
+
+        // WalletConnect connection (placeholder for future implementation)
+        async function connectWalletConnect() {
+            await connectGenericWallet();
+        }
+
+        // Generic Ethereum wallet connection
+        async function connectEthereumWallet(walletName, provider) {
+            try {
+                hideWalletError();
+                
+                // Request account access - handle mobile wallets better
+                let accounts;
+                try {
+                    accounts = await provider.request({ 
+                    method: 'eth_requestAccounts' 
+                });
+                } catch (requestError) {
+                    // For some mobile wallets, try alternative methods
+                    try {
+                        accounts = await provider.request({ 
+                            method: 'eth_accounts' 
+                        });
+                    } catch (accountsError) {
+                        throw new Error('Could not access wallet accounts. Please make sure your wallet is unlocked.');
+                    }
+                }
+                
+                if (!accounts || accounts.length === 0) {
+                    throw new Error('No accounts found. Please unlock your wallet.');
+                }
+
+                // Create provider and signer
+                const web3Provider = new ethers.providers.Web3Provider(provider);
+                signer = web3Provider.getSigner();
+                contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+                userAddress = accounts[0];
+                currentWallet = walletName;
+
+                // Update UI
+                updateWalletUI();
+                await loadProofsFromIPFS();
+                await refreshContractState();
+                setupEthereumListeners();
+
+            } catch (error) {
+                throw new Error(error.message);
+            }
+        }
+
+        // Legacy function for backward compatibility
+        async function connectWallet() {
+            await connectMetaMask();
+        }
+
+        function updateWalletUI() {
+            const walletButtons = document.getElementById('walletButtons');
+            const walletInfo = document.getElementById('walletInfo');
+            const walletAddress = document.getElementById('walletAddress');
+            const walletNetwork = document.getElementById('walletNetwork');
+
+            if (userAddress) {
+                walletButtons.style.display = 'none';
+                walletInfo.style.display = 'block';
+                walletAddress.textContent = userAddress;
+                
+                // Show network info
+                if (provider) {
+                    provider.getNetwork().then(network => {
+                        const networkDisplayName = (network.chainId === 1) ? "Ethereum Mainnet" : network.name;
+                        walletNetwork.textContent = `${currentWallet} - ${networkDisplayName}`;
+                    }).catch(() => {
+                        walletNetwork.textContent = `${currentWallet}`;
+                    });
+                } else {
+                    walletNetwork.textContent = `${currentWallet}`;
+                }
+                
+                // Show mint sections
+                document.getElementById('allowlistSection').style.display = 'block';
+                document.getElementById('publicSection').style.display = 'block';
+            } else {
+                walletButtons.style.display = 'block';
+                walletInfo.style.display = 'none';
+                
+                // Hide mint sections
+                document.getElementById('allowlistSection').style.display = 'none';
+                document.getElementById('publicSection').style.display = 'none';
+            }
+        }
+
+        function showWalletError(message) {
+            const errorDiv = document.getElementById('walletError');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        function hideWalletError() {
+            const errorDiv = document.getElementById('walletError');
+            errorDiv.style.display = 'none';
+        }
+
+        async function loadProofsFromIPFS() {
+            try {
+                showInfo('proofStatusText', 'Loading proofs from IPFS...');
+                
+                // Try IPFS first
+                let allowlistDataFromIPFS, proofsData;
+                
+                try {
+                // Load allowlist data from IPFS
+                const allowlistUrl = `${IPFS_GATEWAY}${ALLOWLIST_CID}`;
+                const proofsUrl = `${IPFS_GATEWAY}${PROOFS_CID}`;
+                
+                const [allowlistResponse, proofsResponse] = await Promise.all([
+                    fetch(allowlistUrl),
+                    fetch(proofsUrl)
+                ]);
+                
+                if (!allowlistResponse.ok) {
+                        throw new Error(`IPFS allowlist failed: ${allowlistResponse.status}`);
+                }
+                
+                if (!proofsResponse.ok) {
+                        throw new Error(`IPFS proofs failed: ${proofsResponse.status}`);
+                    }
+                    
+                    allowlistDataFromIPFS = await allowlistResponse.json();
+                    proofsData = await proofsResponse.json();
+                    
+                    showInfo('proofStatusText', '✅ Loaded from IPFS');
+                    
+                } catch (ipfsError) {
+                    // IPFS failed, try local fallback
+                    showInfo('proofStatusText', 'IPFS failed, trying local backup...');
+                    
+                    try {
+                        const [localAllowlistResponse, localProofsResponse] = await Promise.all([
+                            fetch(LOCAL_ALLOWLIST_PATH),
+                            fetch(LOCAL_PROOFS_PATH)
+                        ]);
+                        
+                        if (!localAllowlistResponse.ok) {
+                            throw new Error(`Local allowlist failed: ${localAllowlistResponse.status}`);
+                }
+                
+                        if (!localProofsResponse.ok) {
+                            throw new Error(`Local proofs failed: ${localProofsResponse.status}`);
+                        }
+                        
+                        allowlistDataFromIPFS = await localAllowlistResponse.json();
+                        proofsData = await localProofsResponse.json();
+                        
+                        showInfo('proofStatusText', '✅ Loaded from local backup');
+                        
+                    } catch (localError) {
+                        throw new Error(`Both IPFS and local backup failed. IPFS: ${ipfsError.message}, Local: ${localError.message}`);
+                    }
+                }
+                
+
+                
+                // Check if user is in allowlist
+                const normalizedAddress = userAddress.toLowerCase();
+                const isInAllowlist = allowlistDataFromIPFS.addresses.some(addr => 
+                    addr.toLowerCase() === normalizedAddress
+                );
+                
+                if (!isInAllowlist) {
+                    showError('proofStatusText', '❌ Address not in allowlist');
+                    return;
+                }
+                
+                // Get proof for user - try both lowercase and original case
+                let userProof = proofsData[normalizedAddress];
+                if (!userProof) {
+                    // Try with original case from allowlist
+                    const originalAddress = allowlistDataFromIPFS.addresses.find(addr => 
+                        addr.toLowerCase() === normalizedAddress
+                    );
+                    if (originalAddress) {
+                        userProof = proofsData[originalAddress];
+                    }
+                }
+                if (!userProof) {
+                    showError('proofStatusText', '❌ No proof found for address');
+                    return;
+                }
+                
+
+                
+                // Create allowlist data structure compatible with existing code
+                // Ensure userProof is a proper array of hex strings
+                const formattedProof = Array.isArray(userProof) ? userProof : [userProof];
+                allowlistData = {
+                    merkleRoot: allowlistDataFromIPFS.merkleRoot,
+                    addresses: [normalizedAddress],
+                    proofs: {
+                        [normalizedAddress]: formattedProof
+                    }
+                };
+                
+                showSuccess('proofStatusText', '✅ Proofs loaded from IPFS');
+                checkAllowlistStatus();
+
+            } catch (error) {
+                showError('proofStatusText', 'Failed to load proofs: ' + error.message);
+                console.error('Proof loading error:', error);
+            }
+        }
+
+        async function checkAllowlistStatus() {
+            if (!userAddress || !allowlistData) return;
+
+            try {
+                const normalizedAddress = userAddress.toLowerCase();
+                const userProof = allowlistData.proofs[normalizedAddress];
+                const isInAllowlist = allowlistData.addresses.some(addr => 
+                    addr.toLowerCase() === normalizedAddress
+                );
+                
+                if (isInAllowlist && userProof) {
+                    showSuccess('proofStatusText', '✅ Address found in allowlist');
+                } else {
+                    showError('proofStatusText', '❌ Address not in allowlist');
+                }
+
+            } catch (error) {
+                showError('proofStatusText', 'Error checking allowlist: ' + error.message);
+            }
+        }
+
+        async function refreshContractState() {
+            try {
+                // Create provider if not exists (for initial load)
+                if (!provider && typeof window.ethereum !== 'undefined') {
+                    provider = new ethers.providers.Web3Provider(window.ethereum);
+                }
+                
+                if (!provider) {
+                    return;
+                }
+                
+                // Create contract if not exists
+                if (!contract) {
+                    contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
+                }
+                
+                showLoading('totalSupply', 'Loading...');
+                document.getElementById('supplyError').style.display = 'none';
+                const [allowlistOpen, publicOpen, allowlistPrice, publicPrice, totalSupply, maxSupply, network] = await Promise.all([
+                    contract.allowlistMintOpen(),
+                    contract.publicMintOpen(),
+                    contract.allowlistMintPrice(),
+                    contract.publicMintPrice(),
+                    contract.totalSupply(),
+                    contract.MAX_SUPPLY(),
+                    provider.getNetwork()
+                ]);
+
+                // Update stats
+                document.getElementById('totalSupply').textContent = totalSupply.toString();
+                document.getElementById('maxSupply').textContent = maxSupply.toString();
+                document.getElementById('remainingSupply').textContent = (maxSupply - totalSupply).toString();
+                document.getElementById('allowlistPrice').textContent = ethers.utils.formatEther(allowlistPrice);
+                document.getElementById('publicPrice').textContent = ethers.utils.formatEther(publicPrice);
+                const networkDisplayName = (network.chainId === 1) ? "Ethereum Mainnet" : network.name;
+                document.getElementById('networkName').textContent = networkDisplayName;
+
+                // Phase highlighting
+                const allowlistPhase = document.getElementById('allowlistPhase');
+                const publicPhase = document.getElementById('publicPhase');
+                const allowlistBadge = document.getElementById('allowlistBadge');
+                const publicBadge = document.getElementById('publicBadge');
+                allowlistPhase.className = 'phase ' + (allowlistOpen ? 'live' : 'inactive');
+                publicPhase.className = 'phase ' + (publicOpen ? 'live' : 'inactive');
+                allowlistBadge.innerHTML = allowlistOpen ? '<span class="phase-badge live">LIVE</span>' : '<span class="phase-badge closed">CLOSED</span>';
+                publicBadge.innerHTML = publicOpen ? '<span class="phase-badge live">LIVE</span>' : '<span class="phase-badge closed">CLOSED</span>';
+            } catch (error) {
+                document.getElementById('totalSupply').textContent = '-';
+                document.getElementById('remainingSupply').textContent = '-';
+                document.getElementById('supplyError').style.display = 'block';
+                document.getElementById('supplyError').textContent = 'Error loading supply: ' + error.message;
+                // Don't show error alert for initial load failures
+                if (provider && contract) {
+                    showError(null, 'Failed to load contract state: ' + error.message);
+                }
+            }
+        }
+
+        async function allowlistMint() {
+            if (!contract || !signer || !allowlistData) {
+                showError('allowlistResult', 'Please connect wallet and ensure proofs are loaded');
+                return;
+            }
+
+            try {
+                const amount = parseInt(document.getElementById('allowlistAmount').value);
+                const normalizedAddress = userAddress.toLowerCase();
+                
+                // Validate amount
+                if (amount < 1 || amount > 2) {
+                    showError('allowlistResult', 'Invalid amount. Must be 1-2 tokens.');
+                    return;
+                }
+                
+                const proofArray = allowlistData.proofs[normalizedAddress];
+                if (!proofArray) {
+                    showError('allowlistResult', 'No proof found for your address');
+                    return;
+                }
+
+                // Calculate the value to send
+                const allowlistPrice = await contract.allowlistMintPrice();
+                const value = allowlistPrice.mul(amount);
+
+                // Final confirmation
+                const confirmMint = confirm(`Confirm allowlist mint:\nAmount: ${amount} tokens\nPrice: ${ethers.utils.formatEther(value)} ETH\n\nAre you sure?`);
+                if (!confirmMint) return;
+
+                showLoading('allowlistResult', 'Minting...');
+
+                // Convert proof array to the exact format the contract expects: [0xstring,0xstring,0xstring]
+                // Remove any quotes, spaces, and ensure proper comma separation
+                const proofBytes32 = proofArray.map(p => p.toString().trim());
+
+                // Encode transaction data
+                const txData = contract.interface.encodeFunctionData('allowlistMint', [amount, proofBytes32]);
+
+                // Check contract state before minting
+                const [allowlistOpen, publicOpen, paused, merkleRoot, userAllowlistMinted] = await Promise.all([
+                    contract.allowlistMintOpen(),
+                    contract.publicMintOpen(),
+                    contract.paused ? contract.paused() : Promise.resolve(false),
+                    contract.allowlistMerkleRoot(),
+                    contract.allowlistMinted(userAddress)
+                ]);
+
+                // Check user's current balance and allowlist status
+                try {
+                    const balance = await contract.balanceOf(userAddress);
+                    
+                    // Check allowlist mint status
+                        const allowlistMinted = await contract.allowlistMinted(userAddress);
+                    
+                    if (allowlistMinted.toNumber() + amount > 2) {
+                        showError('allowlistResult', `Cannot mint ${amount}. You have already minted ${allowlistMinted.toString()} and the limit is 2.`);
+                        return;
+                    }
+                    
+                    } catch (e) {
+                    // Silently handle errors
+                    }
+                    
+                // Verify the proof is valid before sending
+                try {
+                    // Test if the proof can be encoded properly
+                    const testEncode = contract.interface.encodeFunctionData('allowlistMint', [amount, proofBytes32]);
+                } catch (encodeError) {
+                    showError('allowlistResult', 'Proof encoding failed: ' + encodeError.message);
+                    return;
+                }
+
+                // Get current transaction parameters
+                const nonce = await signer.getTransactionCount();
+                const gasPrice = await provider.getGasPrice();
+
+                const tx = await contract.allowlistMint(amount, proofBytes32, { 
+                    value: value,
+                    gasLimit: 300000  // Set explicit gas limit like Etherscan
+                });
+                try {
+                    const receipt = await tx.wait();
+                    if (receipt.status === 0) {
+                        throw new Error('Transaction reverted by contract');
+                    }
+                    showSuccess('allowlistResult', `✅ Mint successful!\nTransaction: ${receipt.transactionHash}`);
+                    await refreshContractState();
+                } catch (error) {
+                    throw error;
+                }
+
+            } catch (error) {
+                showError('allowlistResult', 'Mint failed: ' + error.message);
+            }
+        }
+
+        async function publicMint() {
+            if (!contract || !signer) {
+                showError('publicResult', 'Please connect your wallet first');
+                return;
+            }
+
+            try {
+                const amount = parseInt(document.getElementById('publicAmount').value);
+                // Ensure amount is passed as uint8
+                const amountUint8 = amount & 0xff;
+                const publicPrice = await contract.publicMintPrice();
+                const value = publicPrice.mul(amount);
+
+                // Validate amount
+                if (amount < 1 || amount > 10) {
+                    showError('publicResult', 'Invalid amount. Must be 1-10 tokens.');
+                    return;
+                }
+
+                // Final confirmation
+                const confirmMint = confirm(`Confirm public mint:\nAmount: ${amount} tokens\nPrice: ${ethers.utils.formatEther(value)} ETH\n\nAre you sure?`);
+                if (!confirmMint) return;
+
+                showLoading('publicResult', 'Minting...');
+
+                const tx = await contract.mint(amountUint8, { value });
+                const receipt = await tx.wait();
+
+                showSuccess('publicResult', `✅ Mint successful!\nTransaction: ${receipt.transactionHash}`);
+                await refreshContractState();
+
+            } catch (error) {
+                showError('publicResult', 'Mint failed: ' + error.message);
+            }
+        }
+
+        function showLoading(elementId, message) {
+            const el = document.getElementById(elementId);
+            if (el) el.innerHTML = `<div class="status-info"><span class="loading"></span> ${message}</div>`;
+        }
+
+        function showSuccess(elementId, message) {
+            const el = document.getElementById(elementId);
+            if (el) el.innerHTML = `<div class="status-success">${message}</div>`;
+        }
+
+        function showError(elementId, message) {
+            const el = elementId ? document.getElementById(elementId) : null;
+            if (el) {
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'error';
+                errorDiv.textContent = message;
+                el.appendChild(errorDiv);
+            } else {
+                // fallback: alert
+                alert(message);
+            }
+        }
+
+        function showInfo(elementId, message) {
+            document.getElementById(elementId).textContent = message;
+        }
+
+        function disconnectWallet() {
+            provider = null;
+            signer = null;
+            contract = null;
+            userAddress = null;
+            currentWallet = null;
+            allowlistData = null;
+            updateWalletUI();
+            hideWalletError();
+            showInfo('proofStatusText', 'Wallet disconnected');
+        }
+
+        // Add safe event listeners for window.ethereum
+        function setupEthereumListeners() {
+            if (window.ethereum?.on) {
+                window.ethereum.on('accountsChanged', function (accounts) {
+                    if (accounts.length === 0) {
+                        disconnectWallet();
+                    } else {
+                        userAddress = accounts[0];
+                        updateWalletUI();
+                        checkAllowlistStatus();
+                    }
+                });
+                window.ethereum.on('chainChanged', function (chainId) {
+                    refreshContractState();
+                });
+                window.ethereum.on('disconnect', function () {
+                    disconnectWallet();
+                });
+            }
+        }
+
+        // Auto-initialize when page loads
+        window.addEventListener('load', function() {
+            checkWalletAvailability();
+            // Initialize contract state even without wallet connection
+            refreshContractState();
+            // No auto-connect! User must click a button to connect.
+        });
+
+
+    </script>
+</body>
+</html> 
